@@ -2,8 +2,8 @@
 
 ## 0.1.0-alpha (unreleased)
 
-First public cut of the source. No image is published yet. This entry is the honest summary of
-what the firmware contains relative to the stock ROCKNIX base it forks.
+First public cut of the source. No image is published yet. This entry is what the firmware
+contains relative to the stock ROCKNIX base it forks.
 
 ### The frontend
 

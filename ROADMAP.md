@@ -28,11 +28,18 @@ These have to land before I'll hand anyone an image:
       ship. RGOS needs its own registered developer ID before any release.
 - [ ] **Image + OS-list hosting.** `rgos-channels.json` ships placeholder URLs and zeroed
       hashes on purpose; a release fills them in and hosts the image somewhere real.
-- [x] **Green tests.** The settings-model suite passes again (72 checks). The stale expectations
-      were real drift: row kinds the model grew after the tests were written (actions, live info
-      rows, typed text), the governors becoming persist-only, and the sleep settings moving to
-      Power.
-- [ ] **One honest full-pass test sweep** plus a settings audit, once the above land.
+- [x] **The existing suite is green again** (72 checks). The stale expectations were real drift:
+      row kinds the model grew after the tests were written (actions, live info rows, typed
+      text), the governors becoming persist-only, and the sleep settings moving to Power.
+- [ ] **Tests that cover more than the easy parts.** Be clear about what today's suite is: 4
+      files against 4 of the 84 modules under `storage/lowerdeck` -- the config parser, the
+      settings model, the picker and the choice list. All pure logic, all off-device, and it
+      runs in under a second because none of it touches a panel, an input device or a running
+      emulator. That is worth having and it is nowhere near a release gate. What's missing is
+      the layer that can actually break a user's device: the launch path, the input stack, the
+      save-mesh write path. Some of that needs a device in the loop and a harness that doesn't
+      exist yet.
+- [ ] **A full-pass manual test sweep** plus a settings audit, once the above land.
 
 ## In progress
 
@@ -260,7 +267,7 @@ These have to land before I'll hand anyone an image:
 - Offline achievements proxy live and pre-seeded for 3,556 games.
 - Ports first-class: PortMaster wired into the dual-screen catalog (any port's window reveals
   on the top screen, quits clean), 23 ports verified live on the hardware, portal
-  auto-install engine verified end-to-end. `docs/PORTS.md` is the honest list.
+  auto-install engine verified end-to-end. `docs/PORTS.md` lists which ones and how far.
 - Metadata pipeline: 44k titles across 36 systems, a dozen enrichment phases (series,
   ratings, guides, cheats, speedrun times), nightly fail-closed export, weekly self-audit.
 - Voice search shipped on-device (offline, 86.9% title recognition).

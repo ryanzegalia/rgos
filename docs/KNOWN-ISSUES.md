@@ -1,6 +1,6 @@
 # Known issues
 
-The honest list, kept current. If you hit something that isn't here, open an issue.
+Kept current. If you hit something that isn't here, open an issue.
 
 ## Boot / firmware
 

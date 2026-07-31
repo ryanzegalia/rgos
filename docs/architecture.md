@@ -23,9 +23,9 @@ pre-builds the whole set so the first browse is already fast.
 
 ## Why headless ES instead of a fresh launcher
 
-ES's launch path (core selection, controller config, save states) is battle-tested and a pain to
-reimplement. So RGOS keeps it as the backend and just stops it from drawing, instead of replacing
-it. The two screens are plain apps on top; ES never holds focus or input.
+ES's launch path (core selection, controller config, save states) has years of other people's
+bug reports behind it and would be a slog to reimplement. So RGOS keeps it as the backend and
+just stops it from drawing, instead of replacing it. The two screens are plain apps on top; ES never holds focus or input.
 
 ## How the screens stay in sync
 

@@ -7,7 +7,7 @@ process to learn. If you want to change something, this is what I'd want to know
 
 Open an issue first if the change is more than a fix. I have a fairly specific idea of what
 this firmware is for, and I'd rather tell you "I don't want that" in a paragraph than have you
-find out after a weekend of work. ROADMAP.md is the honest list of where it's going; if your
+find out after a weekend of work. ROADMAP.md is where it's going; if your
 idea is already on it, say so in the issue and I'll tell you where it stands.
 
 You will need the hardware. Almost nothing here can be tested off-device -- the frontend talks
@@ -50,7 +50,12 @@ kind of patch I'll push back on for structural reasons.
 
 ## Testing
 
-`python -m pytest tests/` covers the pure-logic layer: the settings model, the config parser,
-the picker, and the choice list. Keep it green; it's a release gate. Anything touching the
-panels, input, or a running emulator needs a real device and an honest note in the PR about
-what you actually verified versus what you assume still works.
+`python -m pytest tests/` covers four modules: the settings model, the config parser, the
+picker, and the choice list. It's pure logic, it runs off-device in under a second, and it is
+a small fraction of what's here -- don't mistake a green run for the firmware working. Keep it
+green anyway; a red suite means something drifted.
+
+Everything else needs a real device. If your change touches the panels, input, or a running
+emulator, say in the PR what you actually put your hands on versus what you're assuming still
+works. I'd much rather read "verified the DOS pad, did not retest PSP" than a claim I can't
+check.

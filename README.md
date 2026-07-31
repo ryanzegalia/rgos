@@ -25,7 +25,7 @@ hardware first. The flashing pipeline (Raspberry Pi Imager pointed at a hosted O
 but nothing is hosted yet.
 
 - `ROADMAP.md` -- what works, what's in flight, what still blocks the image release
-- `docs/KNOWN-ISSUES.md` -- the honest defect list
+- `docs/KNOWN-ISSUES.md` -- what's broken right now
 - `docs/FAQ.md` -- ROMs/BIOS policy, device support, why cores are fixed
 - `CHANGELOG.md` -- what this firmware changes relative to stock ROCKNIX
 
