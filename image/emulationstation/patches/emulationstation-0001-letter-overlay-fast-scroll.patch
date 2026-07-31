@@ -1,0 +1,13 @@
+diff --git a/es-core/src/components/IList.h b/es-core/src/components/IList.h
+index 70960b575..753c073ab 100644
+--- a/es-core/src/components/IList.h
++++ b/es-core/src/components/IList.h
+@@ -292,7 +292,7 @@ protected:
+ 	void listUpdate(int deltaTime)
+ 	{
+ 		// update the title overlay opacity
+-		const int dir = (mScrollTier >= mTierList.count - 1) ? 1 : -1; // fade in if scroll tier is >= 1, otherwise fade out
++		const int dir = (mScrollTier >= 1) ? 1 : -1; // fade in if scroll tier is >= 1, otherwise fade out
+ 		int op = mTitleOverlayOpacity + deltaTime*dir; // we just do a 1-to-1 time -> opacity, no scaling
+ 		if(op >= 255)
+ 			mTitleOverlayOpacity = 255;

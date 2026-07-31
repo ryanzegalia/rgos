@@ -1,0 +1,48 @@
+#!/bin/sh
+# zz-goodnight -- systemd system-sleep hook, bind-mounted into /usr/lib/systemd/system-sleep
+# by autostart/059-power-magic.sh (that dir is RO squashfs). Hooks run in alphabetical order,
+# so this runs AFTER the ROCKNIX 'sleep' hook -- i.e. after wifi teardown and after
+# powerstate.service is stopped (its 2s battery tick re-lights the green LED at >97%,
+# which caused the off/on/off LED flicker on lid close, seen live 2026-07-10).
+#
+#   pre : green LED off + the goodnight thump -- the LITERAL last software acts before the
+#         kernel freezes. The thump lands AT the moment of sleep; the stillness after it
+#         IS the "off" signal. (suspend-magic.service runs ~5-6s earlier -- too early.)
+#   post: green LED back on. No haptic here -- the wake heartbeat fires from pwrkeyd the
+#         instant the lid opens, long before this hook runs.
+L=/sys/class/leds
+case "$1" in
+  pre)
+    echo 0 > "$L/green:power/brightness" 2>/dev/null
+    echo 0 > "$L/red:status/brightness" 2>/dev/null
+    # charging while asleep: PWM state HOLDS through suspend, so leave a dim amber
+    # ember if the charger is attached (MacBook-style); dark otherwise. glowd is
+    # frozen mid-suspend and cannot repaint until thaw, so this write is the truth
+    # for the whole night.
+    if [ "$(cat /sys/class/power_supply/charger/online 2>/dev/null)" = "1" ]; then
+      echo 70 > "$L/amber:charging/brightness" 2>/dev/null
+    else
+      echo 0 > "$L/amber:charging/brightness" 2>/dev/null
+    fi
+    python3 -c "import sys; sys.path.insert(0,'/storage/lowerdeck'); from haptics import HapticMotor; HapticMotor().play_sync('sleep_commit')" 2>/dev/null
+    ;;
+  post)
+    # green only when the hinge is actually open: charger plug/unplug wakes the SoC for
+    # a few seconds even with the lid shut, and a green flash there reads as a glitch.
+    if [ "$(cat /run/lid.state 2>/dev/null)" != "closed" ]; then
+      echo 255 > "$L/green:power/brightness" 2>/dev/null
+    fi
+    # amber + exact green level are glowd's problem again within one tick
+
+    # audio self-heal (2026-07-11): resume can leave the rk817 route on "headphone"
+    # with nothing plugged (JELOS-era jack logic reads a wrong quirk GPIO / inverted
+    # evtest polarity on this hardware), so streams play into a muted amp -- looks
+    # like sound, is silence. The kernel jack control ('Headphones Jack', numid=1)
+    # is ground truth: if the jack is empty, force the speaker path back on. Runs
+    # after every resume so a bad flip never outlives one wake.
+    if amixer -c 0 cget numid=1 2>/dev/null | grep -q ": values=off"; then
+      amixer -c 0 cset name="Internal Speakers Switch" on >/dev/null 2>&1
+    fi
+    ;;
+esac
+exit 0

@@ -1,0 +1,13 @@
+[Unit]
+Description=RGDS audio recovery (re-assert rk817 Pro Audio profile + 15% level after the boot jingle)
+After=wireplumber.service bootanim.service
+Wants=wireplumber.service
+
+[Service]
+Type=oneshot
+Environment=XDG_RUNTIME_DIR=/var/run/0-runtime-dir
+ExecStart=/usr/bin/python3 /storage/bootanim/rgds-audio-fix.py
+RemainAfterExit=yes
+
+[Install]
+WantedBy=rocknix.target

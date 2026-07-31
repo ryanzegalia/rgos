@@ -1,0 +1,24 @@
+[Unit]
+# lowerdeck MENU-MODE splash daemon (RG DS Wave 2.3) - the TOP-screen splash half.
+# Models essway.service exactly so it shares the same Wayland session env.
+Description=lowerdeck menu-mode splash (top screen)
+Requires=sway.service
+After=sway.service essway.service
+
+[Service]
+Type=simple
+# EnvironmentFile=/etc/profile does NOT work here: profile is a shell-sourced
+# script (with logic), not a flat KEY=VALUE env file, so systemd can't export the
+# Wayland vars from it. Set them explicitly (values mirror the live ES environ).
+Environment=HOME=/storage
+Environment=XDG_RUNTIME_DIR=/var/run/0-runtime-dir
+Environment=WAYLAND_DISPLAY=wayland-1
+Environment=SWAYSOCK=/var/run/0-runtime-dir/sway-ipc.0.sock
+Environment=SDL_VIDEODRIVER=wayland
+WorkingDirectory=/storage/lowerdeck-menu
+ExecStart=/usr/bin/python3 /storage/lowerdeck-menu/menu_splash.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=rocknix.target

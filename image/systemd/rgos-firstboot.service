@@ -1,0 +1,21 @@
+[Unit]
+Description=RGOS first-boot setup (reads rgos-setup.conf, then deletes it)
+# Run once, and only if a setup file was dropped on the FAT boot partition (by the
+# setup page or a pre-seeded card) or in /storage (by the on-device wizard). The
+# /storage "done" marker is the authoritative run-once guard: deleting the conf off
+# the read-only FAT partition can fail on some boot media, so the marker -- not the
+# missing file -- is what stops a re-run.
+ConditionPathExists=!/storage/.config/.rgos-setup-done
+ConditionPathExists=|/flash/rgos-setup.conf
+ConditionPathExists=|/storage/rgos-setup.conf
+# Needs the network stack up to actually join Wi-Fi, and both partitions mounted.
+Wants=NetworkManager.service
+After=NetworkManager.service storage.mount
+RequiresMountsFor=/storage /flash
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/rgos/rgos-firstboot.sh
+
+[Install]
+WantedBy=multi-user.target

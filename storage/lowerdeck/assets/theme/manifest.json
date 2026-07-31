@@ -1,0 +1,488 @@
+{
+ "card_r4": {
+  "size": [
+   24,
+   24
+  ],
+  "corner": 5
+ },
+ "ring_r4": {
+  "size": [
+   24,
+   24
+  ],
+  "corner": 5
+ },
+ "fring_r4": {
+  "size": [
+   32,
+   32
+  ],
+  "corner": 6
+ },
+ "gloss_r4": {
+  "size": [
+   24,
+   48
+  ],
+  "corner": 5
+ },
+ "well_r4": {
+  "size": [
+   32,
+   32
+  ],
+  "corner": 8
+ },
+ "shadow_r4": {
+  "size": [
+   48,
+   48
+  ],
+  "corner": 20
+ },
+ "card_r6": {
+  "size": [
+   28,
+   28
+  ],
+  "corner": 7
+ },
+ "ring_r6": {
+  "size": [
+   28,
+   28
+  ],
+  "corner": 7
+ },
+ "fring_r6": {
+  "size": [
+   36,
+   36
+  ],
+  "corner": 8
+ },
+ "gloss_r6": {
+  "size": [
+   28,
+   48
+  ],
+  "corner": 7
+ },
+ "well_r6": {
+  "size": [
+   36,
+   36
+  ],
+  "corner": 10
+ },
+ "shadow_r6": {
+  "size": [
+   52,
+   52
+  ],
+  "corner": 22
+ },
+ "card_r8": {
+  "size": [
+   32,
+   32
+  ],
+  "corner": 9
+ },
+ "ring_r8": {
+  "size": [
+   32,
+   32
+  ],
+  "corner": 9
+ },
+ "fring_r8": {
+  "size": [
+   40,
+   40
+  ],
+  "corner": 10
+ },
+ "gloss_r8": {
+  "size": [
+   32,
+   48
+  ],
+  "corner": 9
+ },
+ "well_r8": {
+  "size": [
+   40,
+   40
+  ],
+  "corner": 12
+ },
+ "shadow_r8": {
+  "size": [
+   56,
+   56
+  ],
+  "corner": 24
+ },
+ "card_r10": {
+  "size": [
+   36,
+   36
+  ],
+  "corner": 11
+ },
+ "ring_r10": {
+  "size": [
+   36,
+   36
+  ],
+  "corner": 11
+ },
+ "fring_r10": {
+  "size": [
+   44,
+   44
+  ],
+  "corner": 12
+ },
+ "gloss_r10": {
+  "size": [
+   36,
+   48
+  ],
+  "corner": 11
+ },
+ "well_r10": {
+  "size": [
+   44,
+   44
+  ],
+  "corner": 14
+ },
+ "shadow_r10": {
+  "size": [
+   60,
+   60
+  ],
+  "corner": 26
+ },
+ "card_r12": {
+  "size": [
+   40,
+   40
+  ],
+  "corner": 13
+ },
+ "ring_r12": {
+  "size": [
+   40,
+   40
+  ],
+  "corner": 13
+ },
+ "fring_r12": {
+  "size": [
+   48,
+   48
+  ],
+  "corner": 14
+ },
+ "gloss_r12": {
+  "size": [
+   40,
+   48
+  ],
+  "corner": 13
+ },
+ "well_r12": {
+  "size": [
+   48,
+   48
+  ],
+  "corner": 16
+ },
+ "shadow_r12": {
+  "size": [
+   64,
+   64
+  ],
+  "corner": 28
+ },
+ "card_r14": {
+  "size": [
+   44,
+   44
+  ],
+  "corner": 15
+ },
+ "ring_r14": {
+  "size": [
+   44,
+   44
+  ],
+  "corner": 15
+ },
+ "fring_r14": {
+  "size": [
+   52,
+   52
+  ],
+  "corner": 16
+ },
+ "gloss_r14": {
+  "size": [
+   44,
+   48
+  ],
+  "corner": 15
+ },
+ "well_r14": {
+  "size": [
+   52,
+   52
+  ],
+  "corner": 18
+ },
+ "shadow_r14": {
+  "size": [
+   68,
+   68
+  ],
+  "corner": 30
+ },
+ "card_r16": {
+  "size": [
+   48,
+   48
+  ],
+  "corner": 17
+ },
+ "ring_r16": {
+  "size": [
+   48,
+   48
+  ],
+  "corner": 17
+ },
+ "fring_r16": {
+  "size": [
+   56,
+   56
+  ],
+  "corner": 18
+ },
+ "gloss_r16": {
+  "size": [
+   48,
+   48
+  ],
+  "corner": 17
+ },
+ "well_r16": {
+  "size": [
+   56,
+   56
+  ],
+  "corner": 20
+ },
+ "shadow_r16": {
+  "size": [
+   72,
+   72
+  ],
+  "corner": 32
+ },
+ "card_r20": {
+  "size": [
+   56,
+   56
+  ],
+  "corner": 21
+ },
+ "ring_r20": {
+  "size": [
+   56,
+   56
+  ],
+  "corner": 21
+ },
+ "fring_r20": {
+  "size": [
+   64,
+   64
+  ],
+  "corner": 22
+ },
+ "gloss_r20": {
+  "size": [
+   56,
+   56
+  ],
+  "corner": 21
+ },
+ "well_r20": {
+  "size": [
+   64,
+   64
+  ],
+  "corner": 24
+ },
+ "shadow_r20": {
+  "size": [
+   80,
+   80
+  ],
+  "corner": 36
+ },
+ "card_r24": {
+  "size": [
+   64,
+   64
+  ],
+  "corner": 25
+ },
+ "ring_r24": {
+  "size": [
+   64,
+   64
+  ],
+  "corner": 25
+ },
+ "fring_r24": {
+  "size": [
+   72,
+   72
+  ],
+  "corner": 26
+ },
+ "gloss_r24": {
+  "size": [
+   64,
+   64
+  ],
+  "corner": 25
+ },
+ "well_r24": {
+  "size": [
+   72,
+   72
+  ],
+  "corner": 28
+ },
+ "shadow_r24": {
+  "size": [
+   88,
+   88
+  ],
+  "corner": 40
+ },
+ "pill": {
+  "size": [
+   128,
+   64
+  ]
+ },
+ "pill_gloss": {
+  "size": [
+   128,
+   64
+  ]
+ },
+ "pill_ring": {
+  "size": [
+   128,
+   64
+  ]
+ },
+ "pill_shadow": {
+  "size": [
+   96,
+   96
+  ]
+ },
+ "bg_light": {
+  "size": [
+   640,
+   480
+  ]
+ },
+ "bg_glow": {
+  "size": [
+   640,
+   480
+  ]
+ },
+ "chan_base": {
+  "size": [
+   402,
+   312
+  ]
+ },
+ "chan_ramp": {
+  "size": [
+   402,
+   312
+  ]
+ },
+ "chan_gloss": {
+  "size": [
+   402,
+   312
+  ]
+ },
+ "chan_ring": {
+  "size": [
+   402,
+   312
+  ]
+ },
+ "chan_shadow": {
+  "size": [
+   88,
+   88
+  ]
+ },
+ "chan_glow": {
+  "size": [
+   237,
+   192
+  ]
+ },
+ "game_base": {
+  "size": [
+   402,
+   368
+  ]
+ },
+ "game_ramp": {
+  "size": [
+   402,
+   368
+  ]
+ },
+ "game_gloss": {
+  "size": [
+   402,
+   368
+  ]
+ },
+ "game_ring": {
+  "size": [
+   402,
+   368
+  ]
+ },
+ "game_shadow": {
+  "size": [
+   72,
+   72
+  ]
+ },
+ "game_glow": {
+  "size": [
+   237,
+   220
+  ]
+ }
+}

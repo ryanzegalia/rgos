@@ -1,0 +1,14 @@
+# pwrkeyd.service - power-key owner daemon (see pwrkeyd.py).
+# logind ignores the power key (autostart/059-power-magic.sh drop-in); this daemon IS the
+# power button, so Restart=always is load-bearing. Failure ladder if it's down anyway:
+# lid-close still suspends via logind, PMIC ~6-10s hold still hard-cuts, SSH still works.
+[Unit]
+Description=Power key daemon: short=suspend, hold=power menu, lid=instant dark
+
+[Service]
+ExecStart=/usr/bin/python3 /storage/lowerdeck/pwrkeyd.py
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

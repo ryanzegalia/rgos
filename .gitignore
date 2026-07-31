@@ -1,0 +1,62 @@
+node_modules/
+dist/
+build/
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.db
+*.db-wal
+*.sqlite
+*.log
+.env
+.env.*
+storage/lowerdeck/profile.json
+
+# theme-pack-derived logo pixels (regenerate via tools/prep_system_logos.py; not ours to redistribute)
+tools/_logos_raw/
+storage/lowerdeck/assets/theme/systems/
+docs/lowerdeck-soul-mockups.html
+
+# local-only tooling config (git hooks still run from here via core.hooksPath)
+.claude/
+
+# per-device credential overrides -- the docs tell people to put WiFi/RA logins here
+local.config
+storage/lowerdeck/config.local.json
+
+# local deploy helper (hardcodes my device IP) + logo-pack source blobs
+redeploy-rgosfps.sh
+tools/logo-pack-*.zip
+
+# session handoff notes -- working docs full of device IPs and local paths. They live here
+# because that's where the work is, but they are mine, not the project's.
+docs/*NEXT-CHAT*.md
+
+# personal debug/forensics scripts + scratch dirs -- never ship
+storage/lowerdeck/deploy-honest-stacks.sh
+storage/lowerdeck/ds-audio-experiment.sh
+storage/lowerdeck/ws-forensics.sh
+storage/lowerdeck/system-sleep.shadow/
+
+# local build caches + scraped art archives (box art is not redistributable)
+tools/.palpark-art-build/
+tools/.pokesprite-cache/
+tools/palpark-art*.tar
+
+# test scratch: screenshots and device dumps I took while building the settings suite.
+# Nothing reads them; they are notes to myself, not fixtures.
+tests/*.png
+tests/*.txt
+
+# internal working docs + scratch: brainstorms, design specs, debug captures, throwaway spikes.
+# They live in my research notes, not in the firmware repo.
+ACTIVITY-FEATURE-IDEAS.md
+DESIGN-*.md
+VOICE.md
+captures/
+spikes/
+docs/settings-runbook.md
+docs/settings-scope.md
+docs/poketch-era-deck-research.md
+docs/poketch-touch-conversion.md

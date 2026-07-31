@@ -1,0 +1,8 @@
+# lowerdeck DOS trackpad (2026-07-12): pin the catalog's virtual touchscreen to
+# the TOP screen. sway's `input map_to_output` is a NO-OP for this device
+# (chapter rgds-dos-trackpad, 07-10 night traps + 07-12 wire-proof) -- an
+# unmapped touchscreen scales across the WHOLE 1280px layout, so only the left
+# half of the pad ever reached RetroArch. libinput reads WL_OUTPUT -> wlroots
+# maps 1:1 to DSI-2. Deploy: /storage/.config/udev.rules.d/ + udevadm control
+# --reload-rules (applies to devices created afterwards).
+SUBSYSTEM=="input", ATTRS{name}=="lowerdeck-dos-touch", ENV{WL_OUTPUT}="DSI-2"

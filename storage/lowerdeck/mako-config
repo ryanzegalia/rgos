@@ -1,0 +1,74 @@
+# mako (Wayland layer-shell notifications). layer=overlay renders notifications ABOVE a
+# running game. Deployed to /storage/.config/mako/config. Reload after editing: makoctl reload.
+#
+# 2026-06-30 FIX: the 6/26 achievements work rewrote this whole file to an image-only
+# transparent transport for the RGStic panel, which made the TEXT volume/brightness OSD
+# (mako-notify) render invisible (transparent bg + transparent text + empty format).
+# Fix = split by app-name: GLOBAL is the themed text popup (restores the
+# volume/brightness OSD); the image-only transport is SCOPED to app-name "RetroAchievements"
+# (ra_toast.py) so the composed achievement panel still shows 1:1 with no mako chrome.
+#
+# GLOBAL -- themed text notifications (volume/brightness OSD via /usr/bin/mako-notify).
+sort=-time
+layer=overlay
+anchor=top-center
+background-color=#1c1a28f0
+text-color=#f5e6c8
+border-color=#c41e1e
+progress-color=#8a1515
+border-size=3
+border-radius=12
+default-timeout=2000
+icons=1
+max-icon-size=1024
+width=440
+height=150
+padding=14
+margin=12
+font=Liberation Sans 13
+markup=1
+
+[urgency=critical]
+border-color=#ff3333
+default-timeout=8000
+
+# RetroAchievements toasts (ra_toast.py sends app-name "RetroAchievements" with an
+# image-data hint). mako is JUST the transport here: NO chrome, fully transparent, no text,
+# huge max-icon-size so the composed RGStic panel is shown 1:1 (never downscaled).
+[app-name="RetroAchievements"]
+anchor=top-left
+background-color=#00000000
+border-color=#00000000
+text-color=#00000000
+border-size=0
+border-radius=0
+default-timeout=6000
+icons=1
+max-icon-size=1024
+width=1280
+height=400
+padding=0
+margin=8
+markup=0
+format=
+
+# Volume/Brightness pill (osd_toast.py posts app-name "OSD" with an image-data hint).
+# Same transparent image-only transport as the RetroAchievements section above: mako is
+# just the carrier -- no chrome, no text, composed pill shown 1:1. Anchored top-center to
+# match the in-menu OSD pill position. Added 2026-07-02.
+[app-name="OSD"]
+anchor=top-center
+background-color=#00000000
+border-color=#00000000
+text-color=#00000000
+border-size=0
+border-radius=0
+default-timeout=1500
+icons=1
+max-icon-size=1024
+width=320
+height=80
+padding=0
+margin=10
+markup=0
+format=

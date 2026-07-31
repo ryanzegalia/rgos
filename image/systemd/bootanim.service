@@ -1,0 +1,13 @@
+[Unit]
+Description=RGDS DSi-style boot animation
+DefaultDependencies=no
+After=storage.mount
+RequiresMountsFor=/storage/bootanim
+
+[Service]
+Type=simple
+ExecStart=/bin/sh /storage/bootanim/rgds-bootanim.sh
+Nice=-5
+
+[Install]
+WantedBy=local-fs.target

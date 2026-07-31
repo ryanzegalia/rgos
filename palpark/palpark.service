@@ -1,0 +1,15 @@
+# Pal Park bank service -- ON-DEMAND (do NOT enable; the PAL PARK deck starts it via
+# palparkctl, and the daemon self-exits after ~15 idle minutes). Install:
+#   cp palpark.service /storage/.config/system.d/ && systemctl daemon-reload
+[Unit]
+Description=Pal Park on-device Pokemon bank (REST backend for the lowerdeck deck)
+
+[Service]
+Type=simple
+Environment=PALPARK_DATA=/storage/palpark
+ExecStart=/storage/palpark-cli serve --port 8490 --bind 127.0.0.1 --idle 15 --roots /storage/roms/savestates,/storage/roms/nds
+Restart=no
+Nice=5
+
+[Install]
+WantedBy=rocknix.target

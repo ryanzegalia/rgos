@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- This page never talks to a server. The CSP makes that auditable: no outbound
+     connections are allowed, so your Wi-Fi and account passwords cannot leave the page. -->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>RGOS Setup</title>
+<style>
+  :root {
+    --bg: #0c0d10; --panel: #16181d; --panel2: #1d2026; --line: #2a2e36;
+    --text: #ebebeb; --dim: #9aa0aa; --accent: #5aa0ff; --accent-dim: #3a6ebf;
+    --ok: #57c46a; --warn: #e0b341; --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.55 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    padding: 0 16px 64px;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  header { padding: 40px 0 16px; }
+  .word { font-size: 34px; font-weight: 800; letter-spacing: 1px; }
+  .word b { color: var(--accent); }
+  .tag { color: var(--dim); margin-top: 4px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 22px; margin: 18px 0;
+  }
+  .card h2 { margin: 0 0 10px; font-size: 19px; }
+  .card p { margin: 8px 0; color: var(--text); }
+  .muted { color: var(--dim); font-size: 14px; }
+  .steps { margin: 10px 0 0; padding-left: 20px; color: var(--dim); }
+  .steps li { margin: 6px 0; }
+  .field { margin: 14px 0; }
+  label { display: block; font-size: 14px; color: var(--dim); margin-bottom: 5px; }
+  input[type=text], input[type=password] {
+    width: 100%; padding: 11px 12px; background: var(--panel2);
+    border: 1px solid var(--line); border-radius: 8px; color: var(--text);
+    font-size: 15px;
+  }
+  input:focus { outline: none; border-color: var(--accent-dim); }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row .field { flex: 1; min-width: 160px; }
+  .pw { position: relative; }
+  .pw .toggle {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    background: none; border: 0; color: var(--dim); cursor: pointer; font-size: 13px;
+  }
+  .why { font-size: 13px; color: var(--dim); margin-top: 6px; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+  button.btn {
+    border: 0; border-radius: 8px; padding: 12px 18px; font-size: 15px;
+    font-weight: 600; cursor: pointer;
+  }
+  .btn.primary { background: var(--accent); color: #08101f; }
+  .btn.primary:hover { background: #6fb0ff; }
+  .btn.ghost { background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
+  .btn.ghost:hover { border-color: var(--accent-dim); }
+  pre.preview {
+    background: #0a0b0e; border: 1px solid var(--line); border-radius: 8px;
+    padding: 14px; overflow-x: auto; font-size: 13px; color: #cdd3dc; margin: 0;
+  }
+  .pvhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .status { margin-top: 14px; font-size: 14px; min-height: 20px; }
+  .status.ok { color: var(--ok); }
+  .status.warn { color: var(--warn); }
+  .note { border-left: 3px solid var(--accent-dim); padding: 2px 0 2px 12px; }
+  footer { color: var(--dim); font-size: 13px; margin-top: 26px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="word">RG<b>OS</b></div>
+    <div class="tag">First-boot setup for the Anbernic RG DS</div>
+  </header>
+
+  <section class="card">
+    <h2>Set up your RG DS before you flash it</h2>
+    <p>This page builds one small setup file and saves it to your SD card. The first time
+       your RG DS boots, RGOS reads that file to get on Wi-Fi and sign you in to ScreenScraper
+       and RetroAchievements, then deletes it.</p>
+    <p class="note muted">Everything happens here in your browser. Nothing is uploaded &mdash; your
+       Wi-Fi and account passwords never leave this computer. The file is plain text, so you can
+       read it before you flash.</p>
+    <p class="muted">The usual order:</p>
+    <ol class="steps">
+      <li>Flash the RGOS image to the card with Raspberry Pi Imager.</li>
+      <li>Fill this in and save the file to the card (its main drive shows up as <b>ROCKNIX</b>).</li>
+      <li>Put the card in the RG DS and power it on. Setup runs once, then gets out of the way.</li>
+    </ol>
+    <p class="muted">Skip any of this and you can do the same setup on the device itself with the
+       on-screen keyboard. This page is just faster on a real keyboard.</p>
+  </section>
+
+  <form id="form" autocomplete="off" onsubmit="return false">
+
+    <section class="card">
+      <h2>Wi-Fi</h2>
+      <p class="muted">So the device is online the moment it boots &mdash; for box art, achievements,
+         and save sync.</p>
+      <div class="field">
+        <label for="ssid">Network name (SSID)</label>
+        <input type="text" id="ssid" placeholder="your-wifi-name">
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="psk">Password</label>
+          <div class="pw">
+            <input type="password" id="psk" placeholder="leave blank for an open network">
+            <button type="button" class="toggle" data-for="psk">show</button>
+          </div>
+        </div>
+        <div class="field" style="flex:0 0 120px">
+          <label for="country">Country</label>
+          <input type="text" id="country" maxlength="2" placeholder="US">
+          <div class="why">Two-letter code. Sets the Wi-Fi regulatory region.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>ScreenScraper</h2>
+      <p class="muted">Box art and game info for your library.</p>
+      <p class="why">The free tier without an account is throttled to nearly nothing, so RGOS asks
+         you to sign in with your own account. It's free to make one at
+         <span style="color:var(--accent)">screenscraper.fr</span>. Optional &mdash; you can add it
+         later.</p>
+      <div class="row">
+        <div class="field">
+          <label for="ssuser">Username</label>
+          <input type="text" id="ssuser" placeholder="optional">
+        </div>
+        <div class="field">
+          <label for="sspass">Password</label>
+          <div class="pw">
+            <input type="password" id="sspass" placeholder="optional">
+            <button type="button" class="toggle" data-for="sspass">show</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>RetroAchievements</h2>
+      <p class="muted">Earn achievements in supported games.</p>
+      <p class="why">Sign in with your own account from
+         <span style="color:var(--accent)">retroachievements.org</span>. Optional.</p>
+      <div class="row">
+        <div class="field">
+          <label for="rauser">Username</label>
+          <input type="text" id="rauser" placeholder="optional">
+        </div>
+        <div class="field">
+          <label for="rapass">Password</label>
+          <div class="pw">
+            <input type="password" id="rapass" placeholder="optional">
+            <button type="button" class="toggle" data-for="rapass">show</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Time zone</h2>
+      <div class="field">
+        <label for="tz">Time zone</label>
+        <input type="text" id="tz" placeholder="America/New_York">
+        <div class="why">Filled in from your computer. Change it if the device lives somewhere else.</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="pvhead">
+        <h2 style="margin:0">The file this writes</h2>
+        <button type="button" class="btn ghost" id="revealpw" style="padding:6px 12px;font-size:13px">show passwords</button>
+      </div>
+      <p class="muted" style="margin-top:0">Saved as <b>rgos-setup.conf</b> on the card. RGOS deletes
+         it after the first boot so it doesn't sit there.</p>
+      <pre class="preview" id="preview"></pre>
+      <div class="actions" style="margin-top:16px">
+        <button type="button" class="btn primary" id="save">Save to SD card</button>
+        <button type="button" class="btn ghost" id="download">Download the file</button>
+      </div>
+      <div class="status" id="status"></div>
+      <p class="why" id="fallbackhint" hidden>Saving straight to the card needs Chrome or Edge on a
+         computer. In other browsers, use <b>Download the file</b> and drag <b>rgos-setup.conf</b> onto
+         the card's main drive (the one named <b>ROCKNIX</b>).</p>
+    </section>
+
+  </form>
+
+  <footer>
+    RGOS is free and open source, GPL-2.0-or-later. This page runs entirely offline &mdash; save it
+    and open it again later without a connection. It collects nothing.
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var fields = ["ssid", "psk", "country", "ssuser", "sspass", "rauser", "rapass", "tz"];
+  var showPw = false;
+
+  // Pre-fill the time zone from the browser; default the country to US.
+  try {
+    var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (tz) $("tz").value = tz;
+  } catch (e) { /* older browser: leave it blank */ }
+  $("country").value = "US";
+
+  // The setup file the RG DS reads on first boot. KEY=VALUE, LF line endings, one value
+  // per line. The reader (rgos-firstboot.sh) splits on the first "=" only, so passwords
+  // may contain "=". Values are written verbatim, never quoted.
+  function buildConf() {
+    var v = {};
+    fields.forEach(function (f) { v[f] = $(f).value; });
+    var lines = [
+      "# rgos-setup.conf -- generated by the RGOS setup page.",
+      "# Read once on first boot, then deleted by the device.",
+      "WIFI_SSID=" + v.ssid,
+      "WIFI_PSK=" + v.psk,
+      "WIFI_COUNTRY=" + (v.country || "").toUpperCase(),
+      "SS_USER=" + v.ssuser,
+      "SS_PASSWORD=" + v.sspass,
+      "RA_USERNAME=" + v.rauser,
+      "RA_PASSWORD=" + v.rapass,
+      "TIMEZONE=" + v.tz
+    ];
+    return lines.join("\n") + "\n";
+  }
+
+  // On-screen preview, with passwords masked unless the user asks to see them.
+  function previewText() {
+    var raw = buildConf();
+    if (showPw) return raw;
+    return raw.replace(/^(WIFI_PSK|SS_PASSWORD|RA_PASSWORD)=(.+)$/gm, function (_, k, val) {
+      return k + "=" + val.replace(/./g, "•");
+    });
+  }
+  function refresh() { $("preview").textContent = previewText(); }
+  fields.forEach(function (f) { $(f).addEventListener("input", refresh); });
+  refresh();
+
+  // Show/hide individual password fields.
+  Array.prototype.forEach.call(document.querySelectorAll(".toggle"), function (b) {
+    b.addEventListener("click", function () {
+      var inp = $(b.getAttribute("data-for"));
+      var hidden = inp.type === "password";
+      inp.type = hidden ? "text" : "password";
+      b.textContent = hidden ? "hide" : "show";
+    });
+  });
+  $("revealpw").addEventListener("click", function () {
+    showPw = !showPw;
+    this.textContent = showPw ? "hide passwords" : "show passwords";
+    refresh();
+  });
+
+  function setStatus(msg, kind) {
+    var s = $("status");
+    s.textContent = msg;
+    s.className = "status" + (kind ? " " + kind : "");
+  }
+
+  // Preferred path: pick the SD card with the File System Access API (Chrome/Edge on
+  // desktop) and write rgos-setup.conf straight onto it -- the directory picker keeps
+  // the filename and location correct, so it can't land in Downloads by mistake. The
+  // file is built in-page and handed to a local file handle; nothing is sent anywhere.
+  var canSave = (typeof window.showDirectoryPicker === "function");
+  if (!canSave) {
+    $("save").hidden = true;
+    $("fallbackhint").hidden = false;
+  }
+
+  $("save").addEventListener("click", async function () {
+    try {
+      // Open the picker first, before any await that could spend the click's activation.
+      var dir = await window.showDirectoryPicker({ mode: "readwrite", id: "rgos-card" });
+      var handle = await dir.getFileHandle("rgos-setup.conf", { create: true });
+      var w = await handle.createWritable();   // starts empty, so it overwrites cleanly
+      await w.write(buildConf());
+      await w.close();
+      setStatus("Saved rgos-setup.conf to " + dir.name + ". Eject the card, put it in the RG DS, and power it on.", "ok");
+    } catch (e) {
+      if (e && e.name === "AbortError") return; // user closed the dialog
+      setStatus("Couldn't write to the card (" + (e && e.name || "error") + "). Use Download the file instead.", "warn");
+    }
+  });
+
+  // Fallback that works everywhere: download the file, then drag it onto the card.
+  $("download").addEventListener("click", function () {
+    var blob = new Blob([buildConf()], { type: "text/plain" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = "rgos-setup.conf";
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+    setStatus("Downloaded. Drag rgos-setup.conf onto the card's main drive (named ROCKNIX).", "ok");
+  });
+})();
+</script>
+</body>
+</html>

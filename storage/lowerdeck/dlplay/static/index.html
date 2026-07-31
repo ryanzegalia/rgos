@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Download Play</title>
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="%2344aaee"/><path d="M12 5.5v8m0 0l-3.5-3.5m3.5 3.5l3.5-3.5M6.5 18h11" stroke="%23fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'>
+<style>
+/* ---------------------------------------------------------------- tokens
+   Lifted from the device itself (lowerdeck catalog.py) so the page reads as
+   an extension of the handheld: bg/surface/card are its exact three tones. */
+:root{
+  --bg:#e8e4f0; --screen:#f5f3fa; --card:#ffffff; --card-dim:#d6d2e0;
+  --ink:#333333; --ink-dim:#787878;
+  --accent:#44aaee; --accent-ink:#1273b3;
+  --ok:#268c46; --bad:#963c3c;
+  --shell:#211e29; --shell-edge:#38343f;
+  --line:rgba(40,36,56,.08); --line-strong:rgba(40,36,56,.14);
+  --shadow:0 1px 2px rgba(40,36,56,.06),0 4px 12px rgba(40,36,56,.05);
+  --r-card:14px; --r-ctl:8px; --r-screen:12px;
+  --u:4px;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  --mono:ui-monospace,"Cascadia Mono","Segoe UI Mono",Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--sans);
+  font-size:15px; line-height:1.45; min-height:100vh;
+  display:flex; justify-content:center;
+  padding:clamp(8px,3vh,28px) 12px calc(16px + env(safe-area-inset-bottom));
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+::selection{background:rgba(68,170,238,.25)}
+
+/* ---------------------------------------------------------------- the DS */
+.ds{width:min(560px,100%);display:flex;flex-direction:column}
+.shell{
+  background:linear-gradient(180deg,var(--shell-edge),var(--shell));
+  border-radius:calc(var(--r-screen) + 10px);
+  padding:calc(var(--u)*3);
+  box-shadow:0 2px 4px rgba(40,36,56,.14),0 12px 32px rgba(40,36,56,.16);
+}
+.screen{
+  background:var(--screen); border-radius:var(--r-screen);
+  overflow:hidden; display:flex; flex-direction:column;
+}
+/* hinge between the two shells */
+.hinge{
+  height:14px; margin:6px auto; width:120px; border-radius:7px;
+  background:linear-gradient(180deg,var(--shell-edge),var(--shell));
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  box-shadow:0 2px 6px rgba(40,36,56,.18);
+}
+.hinge i{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.16)}
+
+/* ---------------------------------------------------------------- top screen */
+#top .screen{height:264px}
+.top-head{
+  display:flex; align-items:center; gap:calc(var(--u)*2);
+  padding:calc(var(--u)*3) calc(var(--u)*4) calc(var(--u)*2);
+  border-bottom:1px solid var(--line);
+}
+.beacon{width:9px;height:9px;border-radius:50%;background:var(--card-dim);flex:none;transition:background .3s}
+.beacon.on{background:var(--ok);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(38,140,70,.35)}50%{box-shadow:0 0 0 6px rgba(38,140,70,0)}}
+@media (prefers-reduced-motion:reduce){.beacon.on{animation:none}}
+.wordmark{font-weight:700;letter-spacing:.02em;font-size:15px}
+.top-head .dev{margin-left:auto;color:var(--ink-dim);font-size:12.5px}
+
+#feed{flex:1;overflow-y:auto;padding:calc(var(--u)*2) calc(var(--u)*4);scrollbar-width:thin}
+.feed-empty{
+  height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:calc(var(--u)*2);color:var(--ink-dim);font-size:12.5px;text-align:center;
+}
+.feed-empty svg{width:40px;height:40px;stroke:var(--card-dim);fill:none;stroke-width:1.6;stroke-linecap:round;color:var(--card-dim)}
+.feed-empty svg .a1{animation:arc 3s ease-in-out infinite}
+.feed-empty svg .a2{animation:arc 3s ease-in-out .4s infinite}
+.feed-empty svg .a3{animation:arc 3s ease-in-out .8s infinite}
+@keyframes arc{0%,100%{stroke:var(--card-dim)}35%{stroke:var(--accent)}}
+@media (prefers-reduced-motion:reduce){.feed-empty svg .a1,.feed-empty svg .a2,.feed-empty svg .a3{animation:none}}
+.evt{display:flex;gap:calc(var(--u)*2);align-items:baseline;padding:3px 0;font-size:13px}
+.evt time{font-family:var(--mono);font-size:10.5px;color:var(--ink-dim);flex:none;width:52px}
+.evt.ok b{color:var(--ok)} .evt.bad b{color:var(--bad)} .evt.info b{color:var(--accent-ink)}
+
+.xfer{padding:calc(var(--u)*2) calc(var(--u)*4) 0}
+.xfer .row{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px}
+.xfer .row .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%}
+.xfer .row .p{font-family:var(--mono);color:var(--ink-dim)}
+.bar{height:5px;border-radius:3px;background:var(--card-dim);overflow:hidden;margin-bottom:calc(var(--u)*2)}
+.bar i{display:block;height:100%;width:0;border-radius:3px;background:var(--accent);transition:width .2s linear}
+
+.top-foot{
+  display:flex;align-items:center;gap:calc(var(--u)*3);
+  padding:calc(var(--u)*2) calc(var(--u)*4);
+  border-top:1px solid var(--line);font-size:12px;color:var(--ink-dim);
+}
+.top-foot .meter{flex:1;height:5px;border-radius:3px;background:var(--card-dim);overflow:hidden}
+.top-foot .meter i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.top-foot b{color:var(--ink);font-weight:600}
+
+/* ---------------------------------------------------------------- bottom screen */
+#bottom .screen{min-height:430px;position:relative}
+nav{
+  display:flex;gap:calc(var(--u)*2);padding:calc(var(--u)*3) calc(var(--u)*4);
+  border-bottom:1px solid var(--line);
+}
+nav button{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:calc(var(--u)*2) 0 calc(var(--u)*1.5);
+  border-radius:var(--r-card);border:1px solid transparent;
+  color:var(--ink-dim);font-size:11.5px;font-weight:600;letter-spacing:.01em;
+  transition:background .15s,color .15s,border-color .15s;
+}
+nav button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button:hover{background:rgba(68,170,238,.07)}
+nav button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+nav button[aria-selected="true"]{
+  background:var(--card);color:var(--accent-ink);
+  border-color:var(--line);box-shadow:var(--shadow);
+}
+main{flex:1;overflow-y:auto;padding:calc(var(--u)*4);scrollbar-width:thin}
+main.fill{display:flex;flex-direction:column}
+
+h2{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-dim);margin:calc(var(--u)*2) 0 calc(var(--u)*2)}
+h2:first-child{margin-top:0}
+.hint{color:var(--ink-dim);font-size:13px}
+
+/* cards */
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);
+  box-shadow:var(--shadow);
+}
+
+/* --- add tab */
+.drop{
+  flex:1;min-height:150px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  border:1.5px dashed var(--line-strong);border-radius:var(--r-card);
+  padding:calc(var(--u)*7) calc(var(--u)*4);text-align:center;
+  transition:border-color .15s,background .15s;
+}
+.drop.over{border-color:var(--accent);background:rgba(68,170,238,.06)}
+.drop p{margin-top:calc(var(--u)*2);color:var(--ink-dim);font-size:13px}
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--accent);color:#fff;font-weight:600;font-size:14px;
+  padding:calc(var(--u)*2) calc(var(--u)*4);border-radius:var(--r-ctl);
+  transition:filter .15s;
+}
+.btn:hover{filter:brightness(1.06)} .btn:active{filter:brightness(.94)}
+.btn:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
+.btn.ghost{background:var(--card);color:var(--accent-ink);border:1px solid var(--line-strong)}
+.btn[disabled]{opacity:.5;cursor:default}
+
+#queue{margin-top:calc(var(--u)*3);display:flex;flex-direction:column;gap:calc(var(--u)*2)}
+.q{padding:calc(var(--u)*2.5) calc(var(--u)*3);display:flex;flex-direction:column;gap:4px}
+.q .l1{display:flex;align-items:center;gap:calc(var(--u)*2);font-size:13.5px}
+.q .l1 .name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.chip{
+  flex:none;font-size:10.5px;font-weight:700;letter-spacing:.03em;
+  padding:2px 8px;border-radius:999px;background:var(--screen);color:var(--ink-dim);
+}
+.chip.ok{background:rgba(38,140,70,.12);color:var(--ok)}
+.chip.bad{background:rgba(150,60,60,.12);color:var(--bad)}
+.chip.act{background:rgba(68,170,238,.14);color:var(--accent-ink)}
+.q .msg{font-size:12.5px;color:var(--ink-dim)}
+.q .msg.bad{color:var(--bad)}
+.picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.picks button{
+  font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:var(--r-ctl);
+  background:var(--screen);border:1px solid var(--line-strong);color:var(--ink);
+  transition:background .15s,border-color .15s;
+}
+.picks button:hover{border-color:var(--accent);color:var(--accent-ink)}
+
+/* --- games tab */
+.sysrow{
+  width:100%;display:flex;align-items:center;gap:calc(var(--u)*3);
+  padding:calc(var(--u)*2.5) calc(var(--u)*3);text-align:left;
+  border-radius:var(--r-card);transition:background .15s;
+}
+.sysrow:hover{background:var(--card)}
+.sysrow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.sysrow .cnt{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--ink-dim)}
+.sysrow svg{width:14px;height:14px;stroke:var(--ink-dim);fill:none;stroke-width:2;flex:none}
+.crumb{display:flex;align-items:center;gap:8px;margin-bottom:calc(var(--u)*3)}
+.crumb button{color:var(--accent-ink);font-weight:600;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:calc(var(--u)*3)}
+.game{display:flex;flex-direction:column;gap:6px}
+.game .art{
+  aspect-ratio:3/4;border-radius:10px;background:var(--card-dim);
+  border:1px solid var(--line);overflow:hidden;display:flex;align-items:center;justify-content:center;
+}
+.game .art img{width:100%;height:100%;object-fit:cover}
+.game .art span{font-size:22px;font-weight:700;color:var(--ink-dim)}
+.game .t{font-size:11.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.game a{
+  font-size:11px;color:var(--accent-ink);font-weight:600;text-decoration:none;
+  display:inline-flex;align-items:center;gap:3px;
+}
+.game a:hover{text-decoration:underline}
+.game button.art{width:100%;padding:0;cursor:pointer}
+.game button.art:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* --- art editor */
+.slotrow{display:flex;align-items:center;gap:calc(var(--u)*3);padding:calc(var(--u)*3);margin-bottom:calc(var(--u)*2)}
+.slotrow .prev{width:76px;height:76px;flex:none;border-radius:10px;background:var(--card-dim);border:1px solid var(--line);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.slotrow .prev img{max-width:100%;max-height:100%;object-fit:contain}
+.slotrow .prev span{color:var(--ink-dim);font-weight:700}
+.slotrow .meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.slotrow .meta b{font-size:13px}
+
+/* --- scrape tab */
+.fld{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}
+.fld label{font-size:11px;color:var(--ink-dim);font-weight:600;letter-spacing:.02em}
+.fld input,.fld select{font:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--line-strong);border-radius:var(--r-ctl);background:var(--card);color:var(--ink)}
+.fld input:focus-visible,.fld select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.formrow{display:flex;gap:8px;align-items:center;margin-top:4px;flex-wrap:wrap}
+.formrow .res{font-size:12px;color:var(--ink-dim)}
+.formrow .res.ok{color:var(--ok)} .formrow .res.bad{color:var(--bad)}
+.scrapecard{padding:calc(var(--u)*3);margin-bottom:calc(var(--u)*3)}
+#scrapeprog .bar{margin:8px 0 6px}
+#scrapeprog .counts{font-size:12px;color:var(--ink-dim)}
+#scrapeprog .note{font-size:12px;margin-top:6px;color:var(--accent-ink)}
+
+/* --- saves tab */
+.saveg{padding:calc(var(--u)*3);margin-bottom:calc(var(--u)*3)}
+.saveg .gh{display:flex;align-items:center;gap:calc(var(--u)*3);margin-bottom:calc(var(--u)*2)}
+.saveg .gh img{width:34px;height:44px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.saveg .gh .ph{width:34px;height:44px;border-radius:6px;background:var(--card-dim);flex:none}
+.saveg .gh b{font-size:13.5px}
+.saveg .gh small{display:block;color:var(--ink-dim);font-size:11.5px}
+.sf{display:flex;align-items:center;gap:calc(var(--u)*2);padding:5px 0;font-size:12.5px;border-top:1px solid var(--line)}
+.sf .k{color:var(--ink-dim);flex:none;width:110px}
+.sf .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;font-family:var(--mono);font-size:11.5px}
+.sf a{color:var(--accent-ink);font-weight:600;text-decoration:none;font-size:11.5px;flex:none}
+.sf a:hover{text-decoration:underline}
+.sf .when{color:var(--ink-dim);font-size:11px;flex:none}
+
+/* --- bios tab */
+.bi{display:flex;align-items:center;gap:calc(var(--u)*3);padding:calc(var(--u)*2.5) calc(var(--u)*3);border-top:1px solid var(--line)}
+.bi:first-of-type{border-top:0}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)} .dot.missing{background:var(--card-dim);border:1px solid var(--line-strong)}
+.bi .f{font-family:var(--mono);font-size:12px}
+.bi small{color:var(--ink-dim);margin-left:auto;font-size:11.5px;flex:none}
+
+/* --- full-screen drop veil over the bottom screen */
+#veil{
+  position:absolute;inset:0;border-radius:var(--r-screen);z-index:30;display:none;
+  align-items:center;justify-content:center;flex-direction:column;gap:8px;
+  background:rgba(245,243,250,.94);border:2px dashed var(--accent);
+  color:var(--accent-ink);font-weight:700;font-size:16px;pointer-events:none;
+}
+#veil.show{display:flex}
+#veil svg{width:36px;height:36px;stroke:var(--accent);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* --- footer under the console */
+.page-foot{
+  text-align:center;color:var(--ink-dim);font-size:11.5px;margin-top:calc(var(--u)*4);
+  display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*3);
+}
+.page-foot button{color:var(--ink-dim);text-decoration:underline;text-underline-offset:2px}
+.page-foot button:hover{color:var(--ink)}
+
+.spin{width:16px;height:16px;border:2px solid var(--card-dim);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{padding:calc(var(--u)*6) 0;text-align:center;color:var(--ink-dim);font-size:13px}
+
+@media (max-height:760px), (max-width:560px){ #top .screen{height:196px} }
+</style>
+</head>
+<body>
+<div class="ds">
+  <section id="top" aria-label="Status screen"><div class="shell"><div class="screen">
+    <div class="top-head">
+      <span class="beacon" id="beacon"></span>
+      <span class="wordmark">Wireless Transfer</span>
+      <span class="dev" id="devname">connecting&hellip;</span>
+    </div>
+    <div class="xfer" id="xfers"></div>
+    <div id="feed"><div class="feed-empty">
+      <svg viewBox="0 0 40 40">
+        <path class="a3" d="M8 16a17 17 0 0 1 24 0"/>
+        <path class="a2" d="M12.5 20.5a11 11 0 0 1 15 0"/>
+        <path class="a1" d="M17 25a5.5 5.5 0 0 1 6 0"/>
+        <circle cx="20" cy="30" r="1.8" fill="currentColor" stroke="none"/>
+      </svg>
+      <span>Broadcasting &mdash; drop a game on the touch screen below<br>and watch it land here.</span>
+    </div></div>
+    <div class="top-foot">
+      <span id="gamecount">&ndash;</span>
+      <div class="meter"><i id="meterfill" style="width:0%"></i></div>
+      <span><b id="free">&ndash;</b> free</span>
+    </div>
+  </div></div></section>
+
+  <div class="hinge" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+  <section id="bottom" aria-label="Touch screen"><div class="shell"><div class="screen">
+    <div id="veil" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0l-5 5m5-5l5 5M4 20h16"/></svg>
+      <span id="veilmsg">Release to send to <span id="veildev">the handheld</span></span><span id="veilart" hidden>Release to set the box cover</span>
+    </div>
+    <nav role="tablist">
+      <button role="tab" aria-selected="true" data-tab="add">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add games</button>
+      <button role="tab" aria-selected="false" data-tab="games">
+        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Games</button>
+      <button role="tab" aria-selected="false" data-tab="saves">
+        <svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>Saves</button>
+      <button role="tab" aria-selected="false" data-tab="bios">
+        <svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></svg>BIOS</button>
+      <button role="tab" aria-selected="false" data-tab="ports">
+        <svg viewBox="0 0 24 24"><path d="M12 3v10m0 0l-3.5-3.5M12 13l3.5-3.5M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg>Ports</button>
+      <button role="tab" aria-selected="false" data-tab="scrape">
+        <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg>Scrape</button>
+    </nav>
+    <main id="view"></main>
+  </div></div></section>
+
+  <div class="page-foot">
+    <span id="url"></span>
+    <button id="sndbtn" type="button">sound: on</button>
+  </div>
+</div>
+
+<input type="file" id="fpick" multiple hidden>
+
+<script>
+"use strict";
+/* Download Play -- single-file UI. No frameworks, no external assets: everything the
+   page needs ships in this document and talks to the local daemon. The top screen is
+   read-only and driven by the SSE stream (like a real DS top screen: you look at it,
+   you don't touch it); every interaction lives on the bottom screen. */
+
+const $ = s => document.querySelector(s);
+const view = $("#view");
+let STATE = null, TAB = "add", QUEUE = [], SYS = null;
+let GAME = null;        // {system, rom, name} while the art editor is open
+let ARTTARGET = null;   // slot name while picking an image for it
+let ARTBUSY = null;     // slot currently uploading (spinner state)
+
+/* ------------------------------------------------ helpers */
+const fmtB = n => n >= 1e9 ? (n/1e9).toFixed(1)+" GB" : n >= 1e6 ? (n/1e6).toFixed(1)+" MB"
+              : n >= 1e3 ? Math.round(n/1e3)+" KB" : n+" B";
+const fmtT = s => new Date(s*1000).toLocaleDateString(undefined,{month:"short",day:"numeric"});
+const clock = () => new Date().toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const uid = () => Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+
+/* tiny DSi-ish confirmation bloop -- synthesized, no asset, off switch in the footer */
+let SND = localStorage.getItem("dlp-snd") !== "off";
+function bloop(good){
+  if (!SND) return;
+  try{
+    const ctx = bloop.ctx || (bloop.ctx = new (window.AudioContext||window.webkitAudioContext)());
+    const t = ctx.currentTime;
+    [[good?740:220,0],[good?988:196,0.09]].forEach(([f,dt])=>{
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.12, t+dt); g.gain.exponentialRampToValueAtTime(0.001, t+dt+0.12);
+      o.connect(g).connect(ctx.destination); o.start(t+dt); o.stop(t+dt+0.14);
+    });
+  }catch(e){}
+}
+$("#sndbtn").textContent = "sound: " + (SND?"on":"off");
+$("#sndbtn").onclick = () => {
+  SND = !SND; localStorage.setItem("dlp-snd", SND?"on":"off");
+  $("#sndbtn").textContent = "sound: " + (SND?"on":"off");
+};
+
+/* ------------------------------------------------ top screen: feed + transfers */
+const feed = $("#feed"), xfers = $("#xfers");
+const XF = new Map();   // id -> live transfer widgets
+
+function feedLine(cls, html){
+  const empty = feed.querySelector(".feed-empty"); if (empty) empty.remove();
+  const div = document.createElement("div");
+  div.className = "evt "+cls;
+  div.innerHTML = "<time>"+clock()+"</time><span>"+html+"</span>";
+  feed.prepend(div);
+  while (feed.children.length > 40) feed.lastChild.remove();
+}
+
+function xferUpdate(ev){
+  let w = XF.get(ev.id);
+  if (!w){
+    const wrap = document.createElement("div");
+    wrap.innerHTML = '<div class="row"><span class="n">'+esc(ev.file)+'</span><span class="p"></span></div><div class="bar"><i></i></div>';
+    xfers.appendChild(wrap);
+    w = {wrap, p:wrap.querySelector(".p"), i:wrap.querySelector("i")};
+    XF.set(ev.id, w);
+  }
+  const pct = ev.total ? Math.round(ev.done/ev.total*100) : 0;
+  w.p.textContent = pct + "%";
+  w.i.style.width = pct + "%";
+  if (ev.done >= ev.total) setTimeout(()=>{ w.wrap.remove(); XF.delete(ev.id); }, 600);
+}
+
+function connectSSE(){
+  const es = new EventSource("/api/events");
+  es.onopen = () => $("#beacon").classList.add("on");
+  es.onerror = () => $("#beacon").classList.remove("on");
+  es.onmessage = m => {
+    const ev = JSON.parse(m.data);
+    if (ev.ev === "recv") return xferUpdate(ev);
+    if (ev.ev === "placed"){
+      feedLine("ok", "<b>"+esc(ev.title)+"</b> added to "+esc(ev.fullname)); refreshState();
+      if (TAB === "games" && SYS === ev.system) render();
+    }
+    else if (ev.ev === "art"){
+      feedLine("info", "Box art found for <b>"+esc(ev.title)+"</b>");
+      if (TAB === "games" && SYS === ev.system) render();   // cover pops in live
+    }
+    else if (ev.ev === "art_set"){
+      feedLine("ok", "<b>"+esc(ev.msg)+"</b>");
+      if (TAB === "games" && ((GAME && GAME.rom === ev.rom) || (!GAME && SYS === ev.system))) render();
+    }
+    else if (ev.ev === "scrape"){
+      const wasRunning = SCRAPE && SCRAPE.running;
+      SCRAPE = ev;
+      if (TAB === "scrape") paintScrape();
+      if (wasRunning && !ev.running){
+        if (ev.stopped === "quota") feedLine("info", "Scrape paused &mdash; daily ScreenScraper limit reached ("+(ev.art||0)+" games got art)");
+        else feedLine("ok", "Library scrape finished &mdash; art added for <b>"+(ev.art||0)+"</b> games, "+(ev.nomatch||0)+" not matched");
+        if (TAB === "games") render();
+      }
+    }
+    else if (ev.ev === "dup") feedLine("info", "<b>"+esc(ev.file)+"</b> &mdash; already on the device");
+    else if (ev.ev === "save_ok") feedLine("ok", "<b>"+esc(ev.msg)+"</b>");
+    else if (ev.ev === "bios_ok") feedLine("ok", "<b>"+esc(ev.msg)+"</b>");
+    else if (ev.ev === "bios_bad") feedLine("bad", "<b>"+esc(ev.msg)+"</b>");
+    else if (ev.ev === "port_ok"){ feedLine("ok", "<b>"+esc(ev.msg)+"</b>"); if (TAB === "ports") render(); }
+    else if (ev.ev === "port_bad") feedLine("bad", "<b>"+esc(ev.msg)+"</b>");
+    else if (ev.ev === "reject") feedLine("bad", "<b>"+esc(ev.file||"")+"</b> "+esc(ev.msg||""));
+    else if (ev.ev === "choice") feedLine("info", "<b>"+esc(ev.file)+"</b> needs a system picked below");
+    else if (ev.ev === "abort") feedLine("bad", "<b>"+esc(ev.file)+"</b> transfer interrupted");
+  };
+}
+
+async function refreshState(){
+  const r = await fetch("/api/state"); STATE = await r.json();
+  $("#devname").textContent = STATE.device + " · " + STATE.ip;
+  $("#veildev").textContent = STATE.device;
+  $("#url").textContent = "http://" + STATE.ip + ":" + (location.port || 80);
+  const games = STATE.systems.reduce((a,s)=>a+s.count, 0);
+  $("#gamecount").innerHTML = "<b>"+games+"</b>&nbsp;games";
+  $("#free").textContent = fmtB(STATE.storage.free);
+  $("#meterfill").style.width = Math.round((1 - STATE.storage.free/STATE.storage.total)*100) + "%";
+  if (TAB === "games" && !SYS) render();   // counts may have changed
+}
+
+/* ------------------------------------------------ uploads */
+function enqueue(files){
+  for (const f of files){
+    QUEUE.push({id: uid(), f, st:"queued", msg:"", picks:null});
+  }
+  if (TAB !== "add"){ TAB = "add"; syncTabs(); }
+  render(); pump();
+}
+
+let ACTIVE = 0;
+function pump(){
+  while (ACTIVE < 2){
+    const q = QUEUE.find(x => x.st === "queued");
+    if (!q) break;
+    q.st = "sending"; q.pct = 0; ACTIVE++;
+    send(q).finally(()=>{ ACTIVE--; pump(); });
+    render();
+  }
+}
+
+function send(q){
+  return new Promise(res => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/upload");
+    xhr.setRequestHeader("X-DLP-Name", encodeURIComponent(q.f.name));
+    xhr.setRequestHeader("X-DLP-Id", q.id);
+    if (q.port) xhr.setRequestHeader("X-DLP-Port", q.port);
+    xhr.upload.onprogress = e => {
+      if (e.lengthComputable){ q.pct = Math.round(e.loaded/e.total*100); paintQ(q); }
+    };
+    xhr.onload = () => {
+      let ev = {};
+      try{ ev = JSON.parse(xhr.responseText); }catch(e){}
+      if (ev.ev === "placed"){ q.st="done"; q.msg="Added to "+ev.fullname; bloop(true); }
+      else if (ev.ev === "dup"){ q.st="dup"; q.msg=ev.msg; }
+      else if (ev.ev === "choice"){ q.st="pick"; q.msg="Which system is this for?"; q.picks=ev.candidates; }
+      else if (ev.ev === "save_ok"){ q.st="done"; q.msg=ev.msg; bloop(true); }
+      else if (ev.ev === "bios_ok"){ q.st="done"; q.msg=ev.msg; bloop(true); }
+      else if (ev.ev === "bios_bad"){ q.st="fail"; q.msg=ev.msg; bloop(false); }
+      else if (ev.ev === "port_ok"){ q.st="done"; q.msg=ev.msg; bloop(true); }
+      else if (ev.ev === "port_bad"){ q.st="fail"; q.msg=ev.msg; bloop(false); }
+      else { q.st="fail"; q.msg=ev.msg || ev.err || "Something went wrong"; bloop(false); }
+      render(); res();
+    };
+    xhr.onerror = () => { q.st="fail"; q.msg="Connection lost during transfer"; render(); res(); };
+    xhr.send(q.f);
+  });
+}
+
+async function resolvePick(q, system){
+  q.st = "sending"; q.msg = ""; paintQ(q);
+  const r = await fetch("/api/resolve", {method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({id:q.id, system})});
+  const ev = await r.json();
+  if (ev.ev === "placed"){ q.st="done"; q.msg="Added to "+ev.fullname; bloop(true); }
+  else { q.st="fail"; q.msg = ev.msg || ev.err || "Couldn't place it"; bloop(false); }
+  render();
+}
+
+const CHIP = {queued:["","waiting"], sending:["act","sending"], pick:["act","pick one"],
+              done:["ok","done"], dup:["","have it"], fail:["bad","failed"]};
+
+function paintQ(q){
+  const el = document.getElementById("q-"+q.id);
+  if (!el) return;
+  const chip = el.querySelector(".chip"), bar = el.querySelector(".bar i");
+  const c = CHIP[q.st];
+  chip.className = "chip "+c[0];
+  chip.textContent = q.st==="sending" ? (q.pct||0)+"%" : c[1];
+  if (bar) bar.style.width = (q.pct||0)+"%";
+}
+
+/* ------------------------------------------------ tabs */
+document.querySelectorAll("nav [role=tab]").forEach(b => b.onclick = () => {
+  TAB = b.dataset.tab; SYS = null; GAME = null; syncTabs(); render();
+});
+function syncTabs(){
+  document.querySelectorAll("nav [role=tab]").forEach(b =>
+    b.setAttribute("aria-selected", b.dataset.tab === TAB ? "true" : "false"));
+}
+
+function render(){
+  view.classList.toggle("fill", TAB === "add");
+  if (TAB === "add") return renderAdd();
+  if (TAB === "games") return GAME ? renderArt() : (SYS ? renderShelf(SYS) : renderSystems());
+  if (TAB === "saves") return renderSaves();
+  if (TAB === "bios") return renderBios();
+  if (TAB === "ports") return renderPorts();
+  if (TAB === "scrape") return renderScrape();
+}
+
+/* --- add */
+function renderAdd(){
+  let h = '<div class="drop" id="drop">' +
+    '<button class="btn" id="pickbtn">' +
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4m0 0l-5 5m5-5l5 5M4 20h16"/></svg>' +
+    'Choose files</button>' +
+    '<p>&hellip;or drag games anywhere onto this screen.<br>Zips are fine &mdash; it figures out what\'s inside.</p>' +
+    '</div><div id="queue">';
+  for (const q of QUEUE.slice().reverse()){
+    const c = CHIP[q.st];
+    h += '<div class="card q" id="q-'+q.id+'">' +
+      '<div class="l1"><span class="name">'+esc(q.f.name)+'</span>' +
+      '<span class="chip '+c[0]+'">'+(q.st==="sending"?(q.pct||0)+"%":c[1])+'</span></div>' +
+      (q.st==="sending"?'<div class="bar"><i style="width:'+(q.pct||0)+'%"></i></div>':"") +
+      (q.msg?'<div class="msg '+(q.st==="fail"?"bad":"")+'">'+esc(q.msg)+'</div>':"") +
+      (q.picks?'<div class="picks">'+q.picks.map(cd =>
+          '<button data-q="'+q.id+'" data-s="'+esc(cd.name)+'">'+esc(cd.fullname)+'</button>').join("")+'</div>':"") +
+      '</div>';
+  }
+  h += "</div>";
+  view.innerHTML = h;
+  $("#pickbtn").onclick = () => $("#fpick").click();
+  view.querySelectorAll(".picks button").forEach(b => b.onclick = () =>
+    resolvePick(QUEUE.find(x=>x.id===b.dataset.q), b.dataset.s));
+}
+
+/* --- games */
+async function renderSystems(){
+  view.innerHTML = '<h2>Systems</h2><div class="spin"></div>';
+  if (!STATE) await refreshState();
+  const rows = STATE.systems.map(s =>
+    '<button class="sysrow" data-s="'+esc(s.name)+'"><span>'+esc(s.fullname)+'</span>' +
+    '<span class="cnt">'+s.count+'</span>' +
+    '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>').join("");
+  view.innerHTML = '<h2>Systems</h2>' + (rows || '<div class="empty">No games yet &mdash; add some!</div>');
+  view.querySelectorAll(".sysrow").forEach(b => b.onclick = () => { SYS = b.dataset.s; render(); });
+}
+
+async function renderShelf(name){
+  const full = STATE ? (STATE.systems.find(s=>s.name===name)||{}).fullname || name : name;
+  view.innerHTML = '<div class="crumb"><button id="back">&lsaquo; Systems</button></div><div class="spin"></div>';
+  $("#back").onclick = () => { SYS = null; render(); };
+  const r = await fetch("/api/games?system=" + encodeURIComponent(name));
+  const data = await r.json();
+  let h = '<div class="crumb"><button id="back">&lsaquo; Systems</button></div><h2>'+esc(full)+'</h2>' +
+    '<p class="hint" style="margin:-4px 0 10px;font-size:11.5px">Tap a cover to view or change its artwork.</p><div class="grid">';
+  data.games.forEach((g, i) => {
+    h += '<div class="game">' +
+      '<button class="art" data-i="'+i+'" title="Edit artwork">'+(g.art?'<img loading="lazy" src="'+g.art+'" alt="">':'<span>'+esc((g.name[0]||"?"))+'</span>')+'</button>' +
+      '<div class="t">'+esc(g.name)+'</div>' +
+      '<a href="'+g.rom+'" download>&darr; '+fmtB(g.size)+'</a>' +
+      '</div>';
+  });
+  view.innerHTML = h + "</div>";
+  $("#back").onclick = () => { SYS = null; render(); };
+  view.querySelectorAll(".art[data-i]").forEach(b => b.onclick = () => {
+    const g = data.games[+b.dataset.i];
+    GAME = {system: name, rom: g.file, name: g.name};
+    render();
+  });
+}
+
+/* --- art editor: one game's slots, replace any of them with your own image */
+const PROV = {user:["ok","yours"], libretro:["act","libretro"], screenscraper:["act","screenscraper"],
+              scraped:["","scraped"]};
+async function renderArt(){
+  const g = GAME;
+  view.innerHTML = '<div class="crumb"><button id="back">&lsaquo; '+esc(SYS||"Games")+'</button></div><div class="spin"></div>';
+  $("#back").onclick = () => { GAME = null; render(); };
+  let data;
+  try{
+    const r = await fetch("/api/art/slots?system="+encodeURIComponent(g.system)+"&rom="+encodeURIComponent(g.rom));
+    data = await r.json();
+  }catch(e){ data = null; }
+  if (!GAME || GAME.rom !== g.rom) return;           // user navigated away mid-fetch
+  if (!data || data.err){
+    view.innerHTML = '<div class="crumb"><button id="back">&lsaquo; Back</button></div>' +
+      '<div class="empty">'+esc((data&&data.err)||"Couldn't load artwork")+'</div>';
+    $("#back").onclick = () => { GAME = null; render(); };
+    return;
+  }
+  let h = '<div class="crumb"><button id="back">&lsaquo; '+esc(SYS||"Games")+'</button></div>' +
+    '<h2>'+esc(g.name)+'</h2>' +
+    '<p class="hint" style="margin:-4px 0 10px;font-size:11.5px">Your picks are locked &mdash; scrapers can never overwrite them. Replaced art is kept 7 days.</p>';
+  for (const s of data.slots){
+    const busy = ARTBUSY === s.slot;
+    const prov = s.present ? (PROV[s.provider] || ["", esc(s.provider||"scraped")]) : null;
+    h += '<div class="card slotrow" data-slot="'+s.slot+'">' +
+      '<div class="prev">'+(s.present?'<img src="'+s.url+'" alt="">':'<span>&ndash;</span>')+'</div>' +
+      '<div class="meta"><b>'+esc(s.label)+'</b>' +
+      (busy ? '<span class="chip act">uploading&hellip;</span>'
+            : prov ? '<span class="chip '+prov[0]+'">'+prov[1]+(s.locked?' &#128274;':'')+'</span>'
+                   : '<span class="chip">none yet</span>') +
+      '</div>' +
+      '<button class="btn ghost artpick" data-slot="'+s.slot+'" style="font-size:12px"'+(busy?" disabled":"")+'>'+(s.present?"Replace":"Add image")+'</button>' +
+      '</div>';
+  }
+  h += '<p class="hint" style="margin-top:8px">Any PNG/JPG/WebP works &mdash; even a photo. It gets auto-straightened, resized and converted for the shelf. You can also drop an image anywhere on this screen to set the box cover.</p>';
+  view.innerHTML = h;
+  $("#back").onclick = () => { GAME = null; render(); };
+  view.querySelectorAll(".artpick").forEach(b => b.onclick = () => {
+    ARTTARGET = b.dataset.slot;
+    $("#fpick").setAttribute("accept", "image/*");
+    $("#fpick").click();
+  });
+}
+
+function uploadArt(slot, file){
+  if (!GAME || !file) return;
+  const g = GAME;
+  ARTBUSY = slot; render();
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", "/api/art/upload");
+  xhr.setRequestHeader("X-DLP-System", g.system);
+  xhr.setRequestHeader("X-DLP-Rom", encodeURIComponent(g.rom));
+  xhr.setRequestHeader("X-DLP-Slot", slot);
+  xhr.onload = () => {
+    ARTBUSY = null;
+    let ev = {};
+    try{ ev = JSON.parse(xhr.responseText); }catch(e){}
+    if (ev.ev === "art_set"){
+      bloop(true);
+      (ev.warnings||[]).forEach(w => feedLine("info", esc(w)));
+    } else {
+      bloop(false);
+      feedLine("bad", "<b>"+esc(g.name)+"</b> "+esc(ev.msg || ev.err || "art upload failed"));
+    }
+    if (GAME && GAME.rom === g.rom) render();
+  };
+  xhr.onerror = () => { ARTBUSY = null; feedLine("bad", "Connection lost during art upload"); if (GAME) render(); };
+  xhr.send(file);
+}
+
+/* --- saves */
+async function renderSaves(){
+  view.innerHTML = '<div class="spin"></div>';
+  const r = await fetch("/api/saves");
+  const data = await r.json();
+  let h = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">' +
+    '<h2 style="margin:0">Saves</h2>' +
+    '<a class="btn ghost" style="text-decoration:none;font-size:12.5px" href="/api/saves.zip">Back up everything</a></div>';
+  if (!data.systems.length) h += '<div class="empty">No saves on the device yet.</div>';
+  const KIND = {battery:"In-game save", state:"Save state", auto:"Auto state", savedata:"Save data"};
+  for (const sys of data.systems){
+    h += '<h2>'+esc(sys.fullname)+'</h2>';
+    const blocks = sys.games.concat(sys.other.length ? [{title:"Other files", art:"", files:sys.other, other:true}] : []);
+    for (const g of blocks){
+      h += '<div class="card saveg"><div class="gh">' +
+        (g.art?'<img src="/api/art?p='+encodeURIComponent(g.art)+'" alt="">':'<div class="ph"></div>') +
+        '<div><b>'+esc(g.title)+'</b><small>'+(g.other?"not matched to a game":g.files.length+" file"+(g.files.length>1?"s":""))+'</small></div></div>';
+      for (const f of g.files){
+        h += '<div class="sf"><span class="k">'+(KIND[f.kind]||f.kind)+'</span>' +
+          '<span class="n">'+esc(f.name)+'</span><span class="when">'+fmtT(f.mtime)+'</span>' +
+          '<a href="/api/download?p='+encodeURIComponent(f.rel)+'" download>&darr; '+fmtB(f.size)+'</a></div>';
+      }
+      h += '</div>';
+    }
+  }
+  h += '<p class="hint" style="margin-top:8px">To restore a save, just drop the file on the Add games tab &mdash; it finds the right game.</p>';
+  view.innerHTML = h;
+}
+
+/* --- bios */
+async function renderBios(){
+  view.innerHTML = '<div class="spin"></div>';
+  const r = await fetch("/api/bios");
+  const data = await r.json();
+  const LBL = {ok:"installed", bad:"wrong dump", missing:"missing"};
+  let h = '<h2>BIOS readiness</h2><div class="card">';
+  for (const b of data.bios){
+    h += '<div class="bi"><span class="dot '+b.state+'"></span>' +
+      '<div><div class="f">'+esc(b.file)+'</div><div class="hint" style="font-size:11.5px">'+esc(b.label)+'</div></div>' +
+      '<small>'+LBL[b.state]+'</small></div>';
+  }
+  h += '</div><p class="hint" style="margin-top:12px">Drop a BIOS file on the Add games tab (zipped is fine) &mdash; it\'s verified against the ' +
+    'known-good hash before it\'s installed, so a wrong dump can\'t sneak in. ' +
+    'Common names like bios7.bin / bios9.bin are recognized and stored under the right name automatically. ' +
+    'Systems not listed here don\'t need a BIOS on this device.</p>';
+  view.innerHTML = h;
+}
+
+/* --- ports (bring-your-own-file games) */
+let PORTTARGET = null;   // "key:slot" set while picking a file for one port need
+async function renderPorts(){
+  view.innerHTML = '<div class="spin"></div>';
+  const r = await fetch("/api/ports");
+  const data = await r.json();
+  const LBL = {ready:"ready to play", "build-pending":"launch once to finish", "needs-files":"needs a file"};
+  const DOT = {ready:"ok", "build-pending":"bad", "needs-files":"missing"};
+  let h = '<h2>Ports</h2>';
+  if (!data.ports.length) h += '<div class="empty">No file-hungry ports installed.</div>';
+  for (const p of data.ports){
+    h += '<div class="card"><div class="bi"><span class="dot '+DOT[p.state]+'"></span>' +
+      '<div><div class="f">'+esc(p.title)+'</div><div class="hint" style="font-size:11.5px">'+esc(LBL[p.state]||p.state)+'</div></div></div>';
+    for (const n of p.needs){
+      h += '<div class="sf"><span class="n">'+esc(n.label)+(n.present?' &#10003;':'')+'</span>' +
+        (n.present ? '<span class="when">installed</span>'
+                   : '<button class="btn ghost portpick" data-t="'+esc(p.key)+':'+n.slot+'" style="font-size:12px">Choose file</button>') +
+        '</div>';
+      if (n.hint && !n.present) h += '<div class="hint" style="font-size:11px;margin:2px 0 6px">'+esc(n.hint)+'</div>';
+    }
+    h += '</div>';
+  }
+  h += '<p class="hint" style="margin-top:12px">These ports are the game <i>engine</i> only &mdash; drop the game file you own and it&#39;s placed and prepped automatically. ' +
+    'You can also just drag the file onto the Add tab; it finds the right port on its own. Copyrighted files are never shipped with the device.</p>';
+  view.innerHTML = h;
+  view.querySelectorAll(".portpick").forEach(b => b.onclick = () => { PORTTARGET = b.dataset.t; $("#fpick").click(); });
+}
+
+/* --- scrape tab: enter your accounts once, press SCRAPE, walk away */
+let SCRAPE = null;      // latest job state (from /api/scrape/state or the SSE stream)
+async function renderScrape(){
+  view.innerHTML = '<div class="spin"></div>';
+  let st;
+  try{ st = await (await fetch("/api/scrape/state")).json(); }catch(e){ st = null; }
+  if (TAB !== "scrape") return;
+  if (!st){ view.innerHTML = '<div class="empty">Couldn\'t load scraper state</div>'; return; }
+  SCRAPE = st.job || null;
+  const ss = st.screenscraper || {};
+  let h = '<h2>Get artwork &amp; game info</h2>' +
+    '<div class="card scrapecard">' +
+    '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="font-size:13.5px">ScreenScraper account</b>' +
+    '<span class="chip '+(ss.configured?'ok':'')+'">'+(ss.configured?'connected':'optional')+'</span></div>' +
+    '<p class="hint" style="font-size:11.5px;margin-bottom:10px">A free account at screenscraper.fr unlocks the best art + game info (matched by file fingerprint, so junk filenames still work). Without it, the free Libretro art library is used.</p>' +
+    '<div class="fld"><label>Username</label><input id="ss-ssid" autocomplete="off" value="'+esc(ss.ssid||'')+'"></div>' +
+    '<div class="fld"><label>Password</label><input id="ss-sspassword" type="password" placeholder="'+(ss.configured?'(unchanged)':'')+'"></div>' +
+    (ss.dev_set
+      ? '<p class="hint" style="font-size:11px">App credentials installed &#10003;</p>'
+      : '<div class="fld"><label>App ID (devid &mdash; ships with rgOS builds)</label><input id="ss-devid" autocomplete="off"></div>' +
+        '<div class="fld"><label>App password (devpassword)</label><input id="ss-devpassword" type="password"></div>') +
+    '<div class="fld"><label>Preferred region for art</label><select id="ss-region">' +
+    ['us','eu','jp'].map(r=>'<option value="'+r+'"'+(st.region===r?' selected':'')+'>'+{us:'USA',eu:'Europe',jp:'Japan'}[r]+'</option>').join('') +
+    '</select></div>' +
+    '<div class="formrow"><button class="btn" id="ss-save">Save</button>' +
+    '<button class="btn ghost" id="ss-test">Test connection</button>' +
+    '<span class="res" id="ss-res"></span></div>' +
+    '</div>' +
+    '<div class="card scrapecard">' +
+    '<b style="font-size:13.5px">Scrape the library</b>' +
+    '<p class="hint" style="font-size:11.5px;margin:6px 0 10px">Fills in missing covers, screenshots and game info for everything on the device. Art you picked yourself is never touched. Safe to stop any time &mdash; it always continues where it left off.</p>' +
+    '<button class="btn" id="scrapebtn">Scrape my library</button>' +
+    '<div id="scrapeprog"></div>' +
+    '</div>';
+  view.innerHTML = h;
+  paintScrape();
+  $("#ss-save").onclick = saveScrapeCfg;
+  $("#ss-test").onclick = testScrapeCfg;
+  $("#scrapebtn").onclick = () => {
+    if (SCRAPE && SCRAPE.running) fetch("/api/scrape/stop", {method:"POST"});
+    else startScrape();
+  };
+}
+
+function scrapeField(id){ const el = document.getElementById(id); return el ? el.value.trim() : ""; }
+
+function scrapeCfgBody(){
+  return {region: scrapeField("ss-region"), screenscraper: {
+    ssid: scrapeField("ss-ssid"), sspassword: scrapeField("ss-sspassword"),
+    devid: scrapeField("ss-devid"), devpassword: scrapeField("ss-devpassword")}};
+}
+
+async function saveScrapeCfg(){
+  const r = await fetch("/api/scrape/config", {method:"POST",
+    headers:{"Content-Type":"application/json"}, body: JSON.stringify(scrapeCfgBody())});
+  if (r.ok){ feedLine("ok", "Scraper settings saved"); if (TAB === "scrape") renderScrape(); }
+}
+
+async function testScrapeCfg(){
+  const res = $("#ss-res"); res.className = "res"; res.textContent = "testing...";
+  try{ await fetch("/api/scrape/config", {method:"POST",
+    headers:{"Content-Type":"application/json"}, body: JSON.stringify(scrapeCfgBody())}); }catch(e){}
+  let out = {};
+  try{ out = await (await fetch("/api/scrape/test", {method:"POST"})).json(); }catch(e){}
+  if (!$("#ss-res")) return;
+  if (out.ok){
+    $("#ss-res").className = "res ok";
+    $("#ss-res").textContent = "Connected as "+out.user+" ("+(out.requests_today||0)+"/"+(out.max_per_day||"?")+" requests used today)";
+  } else {
+    $("#ss-res").className = "res bad";
+    $("#ss-res").textContent = out.error || "Test failed";
+  }
+}
+
+async function startScrape(){
+  let out = {};
+  try{ out = await (await fetch("/api/scrape/start", {method:"POST"})).json(); }catch(e){}
+  if (out.err){ feedLine("bad", esc(out.err)); return; }
+  SCRAPE = out; paintScrape();
+  feedLine("info", "Library scrape started ("+esc(out.provider||"")+")");
+}
+
+function paintScrape(){
+  const el = document.getElementById("scrapeprog"), btn = document.getElementById("scrapebtn");
+  if (!el) return;
+  if (btn) btn.textContent = (SCRAPE && SCRAPE.running) ? "Stop scraping" : "Scrape my library";
+  if (!SCRAPE || (!SCRAPE.running && !SCRAPE.done)){ el.innerHTML = ""; return; }
+  const pct = SCRAPE.total ? Math.round(SCRAPE.done/SCRAPE.total*100) : 0;
+  let h = '<div class="bar"><i style="width:'+pct+'%"></i></div>' +
+    '<div class="counts">'+(SCRAPE.running ? esc(SCRAPE.system||"")+' &mdash; ' : '') +
+    SCRAPE.done+'/'+SCRAPE.total+' games &middot; art added for '+(SCRAPE.art||0) +
+    ' &middot; no match '+(SCRAPE.nomatch||0)+' &middot; already done '+(SCRAPE.skipped||0)+'</div>';
+  if (SCRAPE.stopped === "quota")
+    h += '<div class="note">Daily ScreenScraper limit reached &mdash; press Scrape again tomorrow, it picks up right here.</div>';
+  else if (SCRAPE.stopped === "stopped")
+    h += '<div class="note">Stopped &mdash; progress is saved.</div>';
+  else if (!SCRAPE.running)
+    h += '<div class="note">Done!</div>';
+  el.innerHTML = h;
+}
+
+function enqueuePort(files, target){
+  for (const f of files) QUEUE.push({id: uid(), f, st:"queued", msg:"", picks:null, port:target});
+  if (TAB !== "add"){ TAB = "add"; syncTabs(); }
+  render(); pump();
+}
+
+/* ------------------------------------------------ drag & drop + boot */
+const bottom = $("#bottom .screen"), veil = $("#veil");
+let dragDepth = 0;
+["dragenter","dragover"].forEach(t => bottom.addEventListener(t, e => {
+  e.preventDefault();
+  if (t === "dragenter") dragDepth++;
+  const artMode = TAB === "games" && !!GAME;
+  $("#veilmsg").hidden = artMode; $("#veilart").hidden = !artMode;
+  veil.classList.add("show");
+}));
+bottom.addEventListener("dragleave", () => { if (--dragDepth <= 0){ dragDepth = 0; veil.classList.remove("show"); }});
+bottom.addEventListener("drop", e => {
+  e.preventDefault(); dragDepth = 0; veil.classList.remove("show");
+  const files = e.dataTransfer.files;
+  if (!files.length) return;
+  // image dropped while the art editor is open -> it IS the box cover
+  if (TAB === "games" && GAME && [...files].every(f => (f.type||"").startsWith("image/")))
+    return uploadArt("cover", files[0]);
+  enqueue(files);
+});
+$("#fpick").onchange = e => {
+  if (ARTTARGET){
+    uploadArt(ARTTARGET, e.target.files[0]);
+    ARTTARGET = null; e.target.removeAttribute("accept");
+  }
+  else if (PORTTARGET){ enqueuePort(e.target.files, PORTTARGET); PORTTARGET = null; }
+  else enqueue(e.target.files);
+  e.target.value = "";
+};
+
+connectSSE();
+refreshState();
+render();
+</script>
+</body>
+</html>

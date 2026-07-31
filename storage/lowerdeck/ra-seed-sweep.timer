@@ -1,0 +1,13 @@
+[Unit]
+Description=Daily + post-boot RA offline-cache seed sweep
+
+[Timer]
+# Post-boot pass catches ROMs added while powered off (SD card swaps/copies);
+# the daily pass catches everything else (dlplay also pokes the service
+# directly after an upload, so this is the backstop cadence, not the latency).
+OnBootSec=4min
+OnCalendar=05:10
+Persistent=true
+
+[Install]
+WantedBy=timers.target

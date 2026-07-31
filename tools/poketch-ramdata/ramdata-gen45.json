@@ -1,0 +1,1716 @@
+{
+  "sources": [
+    "https://github.com/wyanido/pokebot-nds (commit d73aee2, main branch, fetched 2026-07-16 via raw.githubusercontent.com)",
+    "lua/detect_game.lua - gamecode/language detection, per-version _ROM.offset table",
+    "lua/detect_emu.lua - confirms mbyte/mword/mdword map directly onto NDS bus addresses (0x02000000-0x023FFFFF = Main RAM, BizHawk 'System Bus' domain / DeSmuME direct memory.readbyte)",
+    "lua/helpers.lua - update_party/update_foes/update_game_state, battle detection, map_header->name lookup, trainer_x/y/z fixed-point decode",
+    "lua/methods/global.lua - generic bot logic (no addresses; uses the `pointers` table built per-game)",
+    "lua/methods/gen_iv.lua - update_pointers() for Diamond/Pearl (base gen4 pointer table)",
+    "lua/methods/pt.lua - update_pointers() override for Platinum",
+    "lua/methods/hgss.lua - update_pointers() override for HeartGold/SoulSilver",
+    "lua/methods/gen_v.lua - update_pointers() for Black/White (base gen5 pointer table), plus dex_registered() live Pokedex flags",
+    "lua/methods/b2w2.lua - update_pointers() override for Black 2/White 2",
+    "lua/modules/pokemon.lua - pokemon.read_data() (decrypt) and pokemon.parse_data() (field layout), the core Gen4/5 PKM decode",
+    "lua/data/maps/gen_iv.lua, lua/data/maps/hgss.lua, lua/data/maps/gen_v.lua - map_header -> map name arrays (0-indexed value -> Lua 1-indexed array)",
+    "lua/data/misc.lua - static tables _NATURE, _GENDER, _LANGUAGE, _ITEM, _ABILITY, _MOVE, _DEX (used only to relabel already-decoded numeric fields; not RAM addresses)",
+    "WebSearch cross-verification of USA 4-char NDS gamecodes: GameTDB (gametdb.com/DS/IRAO, gametdb.com/DS/IREO) and TWL product-code listings for ADAE/APAE/CPUE/IPKE/IPGE/IRBO/IRAO/IREO/IRDO"
+  ],
+  "gamecodes": {
+    "read_location": {
+      "bus_address": "0x023FFE0C",
+      "mainram_offset": "0x3FFE0C",
+      "length_bytes": 4,
+      "note": "Standard NDS cartridge header field 'Gamecode' (header offset 0x0C-0x0F), mirrored into Main RAM near the top of the 4MB window. Verified against pokebot-nds's own scheme below: it reads bytes at RAM offset 0x3FFE08-0x3FFE09 (last 2 chars of the 12-byte Game Title field, header offset 0x08-0x09) to get a short code like 'D'/'PL'/'HG'/'B2', and reads a single byte at RAM offset 0x3FFE0F (header offset 0x0F, the last byte of Gamecode) for the region/language letter. Both schemes are consistent with a header mirror based at Main RAM offset 0x3FFE00 (bus 0x023FFE00)."
+    },
+    "usa": {
+      "diamond": "ADAE",
+      "pearl": "APAE",
+      "platinum": "CPUE",
+      "heartgold": "IPKE",
+      "soulsilver": "IPGE",
+      "black": "IRBO",
+      "white": "IRAO",
+      "black2": "IREO",
+      "white2": "IRDO"
+    },
+    "region_byte_values_pokebot_uses": {
+      "note": "Byte at Main RAM offset 0x3FFE0F (= header Gamecode's 4th char). ASCII values from lua/detect_game.lua get_language_code().",
+      "0x4A": "JP (Japan)",
+      "0x45": "EN - USA on Gen 4 titles (D/P/Pt/HG/SS)",
+      "0x4F": "EN - USA on Gen 5 titles (B/W/B2/W2) -- NOTE: Gen5 USA carts use region letter 'O', not 'E'",
+      "0x46": "FR (France)",
+      "0x49": "IT (Italy)",
+      "0x44": "DE (Germany)",
+      "0x53": "ES (Spain)"
+    },
+    "eu_codes_note": "Not fully verified from pokebot-nds source (it only stores per-language *offset* deltas, not the EU 4-char codes themselves). UNVERIFIED -- not independently re-verified here."
+  },
+  "structs": {
+    "pkm_gen4": {
+      "total_length_bytes": 236,
+      "note": "0x00-0xDB (220 bytes) = shared struct below, PLUS 16 extra trailing zero-padded bytes 0xDC-0xEB for 'ball seal' data that pokebot doesn't populate (it writes zeros; real carts store actual ball seal flags there -- UNVERIFIED content, only the zero-padding behavior of pokebot itself is verified).",
+      "fields": {
+        "pid": {
+          "offset": "0x00",
+          "length": 4,
+          "note": "Personality Value, unencrypted"
+        },
+        "unused": {
+          "offset": "0x04",
+          "length": 2,
+          "note": "Unused/reserved, unencrypted"
+        },
+        "checksum": {
+          "offset": "0x06",
+          "length": 2,
+          "note": "Unencrypted; used both as PRNG seed for blocks A-D and as the verification checksum"
+        },
+        "block_A": {
+          "species": {
+            "offset": "0x08",
+            "length": 2
+          },
+          "heldItem": {
+            "offset": "0x0A",
+            "length": 2
+          },
+          "otID_TID": {
+            "offset": "0x0C",
+            "length": 2
+          },
+          "otSID": {
+            "offset": "0x0E",
+            "length": 2
+          },
+          "experience": {
+            "offset": "0x10",
+            "length": 3
+          },
+          "friendship": {
+            "offset": "0x14",
+            "length": 1,
+            "note": "also egg steps-to-hatch when isEgg"
+          },
+          "ability": {
+            "offset": "0x15",
+            "length": 1
+          },
+          "markings": {
+            "offset": "0x16",
+            "length": 1,
+            "note": "not decoded by pokebot (commented out), present in real struct"
+          },
+          "otLanguage": {
+            "offset": "0x17",
+            "length": 1,
+            "note": "1=JP,2=EN,3=FR,4=IT,5=DE,6=ES,7=KO (index+1 into _LANGUAGE array which is {none,JP,EN,FR,IT,DE,ES,KO})"
+          },
+          "hpEV": {
+            "offset": "0x18",
+            "length": 1
+          },
+          "attackEV": {
+            "offset": "0x19",
+            "length": 1
+          },
+          "defenseEV": {
+            "offset": "0x1A",
+            "length": 1
+          },
+          "speedEV": {
+            "offset": "0x1B",
+            "length": 1
+          },
+          "spAttackEV": {
+            "offset": "0x1C",
+            "length": 1
+          },
+          "spDefenseEV": {
+            "offset": "0x1D",
+            "length": 1
+          },
+          "contest_stats": {
+            "offset": "0x1E-0x23",
+            "length": 6,
+            "note": "cool/beauty/cute/smart/tough/sheen, not decoded by pokebot"
+          },
+          "ribbon_set_1_2": {
+            "offset": "0x24-0x27",
+            "length": 4,
+            "note": "sinnohRibbonSet1 (2 bytes) + unovaRibbonSet (2 bytes), not decoded by pokebot"
+          }
+        },
+        "block_B": {
+          "moves": {
+            "offset": "0x28,0x2A,0x2C,0x2E",
+            "length": "2 each",
+            "note": "4 move IDs"
+          },
+          "pp": {
+            "offset": "0x30,0x31,0x32,0x33",
+            "length": "1 each"
+          },
+          "ppUps": {
+            "offset": "0x34",
+            "length": 4,
+            "note": "pokebot reads as one raw 32-bit blob, not split into per-move 2-bit counters"
+          },
+          "iv_word": {
+            "offset": "0x38",
+            "length": 4,
+            "note": "32-bit packed field: bits0-4=hpIV, bits5-9=attackIV, bits10-14=defenseIV, bits15-19=speedIV, bits20-24=spAttackIV, bits25-29=spDefenseIV, bit30=isEgg, bit31=isNicknamed. Each IV is 0-31."
+          },
+          "hoenn_ribbons": {
+            "offset": "0x3C-0x3F",
+            "length": 4,
+            "note": "hoennRibbonSet1+2, not decoded by pokebot"
+          },
+          "misc_byte_0x40": {
+            "offset": "0x40",
+            "length": 1,
+            "note": "bit0=fatefulEncounter, bits1-2=gender(0=M,1=F,2=genderless), bits3-7=altForm/alt-form index"
+          },
+          "nature_or_leaf_crown": {
+            "offset": "0x41",
+            "length": 1,
+            "gen4": "unused byte in this slot ('leaf crown' data in real struct, not decoded); nature is instead DERIVED as pid % 25",
+            "gen5": "explicit Nature byte (0-24), read directly, no PID derivation needed"
+          },
+          "gen5_only_0x42": {
+            "offset": "0x42",
+            "length": 1,
+            "note": "gen5 only: bit0 = Dream World ability flag / isNsPokemon flag (not decoded/used by pokebot, commented out)"
+          }
+        },
+        "block_C": {
+          "nickname": {
+            "offset": "0x48",
+            "length": 22,
+            "note": "11 DS-encoded characters, null-terminated (0xFFFF or 0x0000)"
+          },
+          "originGame": {
+            "offset": "0x5F",
+            "length": 1,
+            "note": "not decoded by pokebot"
+          },
+          "sinnoh_ribbon_set_3_4": {
+            "offset": "0x60-0x63",
+            "length": 4,
+            "note": "not decoded by pokebot"
+          }
+        },
+        "block_D": {
+          "otName": {
+            "offset": "0x68",
+            "length": 16,
+            "note": "8 DS-encoded chars, null-terminated; not decoded by pokebot (commented out) but present in real struct"
+          },
+          "dateEggReceived": {
+            "offset": "0x78",
+            "length": 3
+          },
+          "dateMet": {
+            "offset": "0x7B",
+            "length": 3
+          },
+          "eggLocation": {
+            "offset": "0x7E",
+            "length": 2
+          },
+          "metLocation": {
+            "offset": "0x80",
+            "length": 2
+          },
+          "pokerus": {
+            "offset": "0x82",
+            "length": 1
+          },
+          "pokeball": {
+            "offset": "0x83",
+            "length": 1
+          },
+          "met_level_ot_gender": {
+            "offset": "0x84",
+            "length": 1,
+            "note": "not decoded by pokebot"
+          },
+          "encounterType": {
+            "offset": "0x85",
+            "length": 1,
+            "note": "not decoded by pokebot"
+          },
+          "reserved": {
+            "offset": "0x86-0x87",
+            "length": 2
+          }
+        },
+        "party_stats_extension": {
+          "seed_note": "This section is decrypted with a FRESH PRNG pass seeded by PID (not checksum), independent of blocks A-D.",
+          "status": {
+            "offset": "0x88",
+            "length": 1,
+            "note": "not decoded by pokebot"
+          },
+          "unknown_0x89_0x8B": {
+            "offset": "0x89-0x8B",
+            "length": 3
+          },
+          "level": {
+            "offset": "0x8C",
+            "length": 1
+          },
+          "capsuleIndex": {
+            "offset": "0x8D",
+            "length": 1,
+            "note": "not decoded by pokebot"
+          },
+          "currentHP": {
+            "offset": "0x8E",
+            "length": 2
+          },
+          "maxHP": {
+            "offset": "0x90",
+            "length": 2
+          },
+          "attack": {
+            "offset": "0x92",
+            "length": 2
+          },
+          "defense": {
+            "offset": "0x94",
+            "length": 2
+          },
+          "speed": {
+            "offset": "0x96",
+            "length": 2
+          },
+          "spAttack": {
+            "offset": "0x98",
+            "length": 2
+          },
+          "spDefense": {
+            "offset": "0x9A",
+            "length": 2
+          },
+          "mailMessage": {
+            "offset": "0x9C",
+            "length": 37,
+            "note": "not decoded by pokebot"
+          }
+        }
+      }
+    },
+    "pkm_gen5": {
+      "total_length_bytes": 220,
+      "note": "0x00-0xDB (220 bytes), no trailing ball-seal padding.",
+      "fields": {
+        "pid": {
+          "offset": "0x00",
+          "length": 4,
+          "note": "Personality Value, unencrypted"
+        },
+        "unused": {
+          "offset": "0x04",
+          "length": 2,
+          "note": "Unused/reserved, unencrypted"
+        },
+        "checksum": {
+          "offset": "0x06",
+          "length": 2,
+          "note": "Unencrypted; used both as PRNG seed for blocks A-D and as the verification checksum"
+        },
+        "block_A": {
+          "species": {
+            "offset": "0x08",
+            "length": 2
+          },
+          "heldItem": {
+            "offset": "0x0A",
+            "length": 2
+          },
+          "otID_TID": {
+            "offset": "0x0C",
+            "length": 2
+          },
+          "otSID": {
+            "offset": "0x0E",
+            "length": 2
+          },
+          "experience": {
+            "offset": "0x10",
+            "length": 3
+          },
+          "friendship": {
+            "offset": "0x14",
+            "length": 1,
+            "note": "also egg steps-to-hatch when isEgg"
+          },
+          "ability": {
+            "offset": "0x15",
+            "length": 1
+          },
+          "markings": {
+            "offset": "0x16",
+            "length": 1,
+            "note": "not decoded by pokebot (commented out), present in real struct"
+          },
+          "otLanguage": {
+            "offset": "0x17",
+            "length": 1,
+            "note": "1=JP,2=EN,3=FR,4=IT,5=DE,6=ES,7=KO (index+1 into _LANGUAGE array which is {none,JP,EN,FR,IT,DE,ES,KO})"
+          },
+          "hpEV": {
+            "offset": "0x18",
+            "length": 1
+          },
+          "attackEV": {
+            "offset": "0x19",
+            "length": 1
+          },
+          "defenseEV": {
+            "offset": "0x1A",
+            "length": 1
+          },
+          "speedEV": {
+            "offset": "0x1B",
+            "length": 1
+          },
+          "spAttackEV": {
+            "offset": "0x1C",
+            "length": 1
+          },
+          "spDefenseEV": {
+            "offset": "0x1D",
+            "length": 1
+          },
+          "contest_stats": {
+            "offset": "0x1E-0x23",
+            "length": 6,
+            "note": "cool/beauty/cute/smart/tough/sheen, not decoded by pokebot"
+          },
+          "ribbon_set_1_2": {
+            "offset": "0x24-0x27",
+            "length": 4,
+            "note": "sinnohRibbonSet1 (2 bytes) + unovaRibbonSet (2 bytes), not decoded by pokebot"
+          }
+        },
+        "block_B": {
+          "moves": {
+            "offset": "0x28,0x2A,0x2C,0x2E",
+            "length": "2 each",
+            "note": "4 move IDs"
+          },
+          "pp": {
+            "offset": "0x30,0x31,0x32,0x33",
+            "length": "1 each"
+          },
+          "ppUps": {
+            "offset": "0x34",
+            "length": 4,
+            "note": "pokebot reads as one raw 32-bit blob, not split into per-move 2-bit counters"
+          },
+          "iv_word": {
+            "offset": "0x38",
+            "length": 4,
+            "note": "32-bit packed field: bits0-4=hpIV, bits5-9=attackIV, bits10-14=defenseIV, bits15-19=speedIV, bits20-24=spAttackIV, bits25-29=spDefenseIV, bit30=isEgg, bit31=isNicknamed. Each IV is 0-31."
+          },
+          "hoenn_ribbons": {
+            "offset": "0x3C-0x3F",
+            "length": 4,
+            "note": "hoennRibbonSet1+2, not decoded by pokebot"
+          },
+          "misc_byte_0x40": {
+            "offset": "0x40",
+            "length": 1,
+            "note": "bit0=fatefulEncounter, bits1-2=gender(0=M,1=F,2=genderless), bits3-7=altForm/alt-form index"
+          },
+          "nature_or_leaf_crown": {
+            "offset": "0x41",
+            "length": 1,
+            "gen4": "unused byte in this slot ('leaf crown' data in real struct, not decoded); nature is instead DERIVED as pid % 25",
+            "gen5": "explicit Nature byte (0-24), read directly, no PID derivation needed"
+          },
+          "gen5_only_0x42": {
+            "offset": "0x42",
+            "length": 1,
+            "note": "gen5 only: bit0 = Dream World ability flag / isNsPokemon flag (not decoded/used by pokebot, commented out)"
+          }
+        },
+        "block_C": {
+          "nickname": {
+            "offset": "0x48",
+            "length": 22,
+            "note": "11 DS-encoded characters, null-terminated (0xFFFF or 0x0000)"
+          },
+          "originGame": {
+            "offset": "0x5F",
+            "length": 1,
+            "note": "not decoded by pokebot"
+          },
+          "sinnoh_ribbon_set_3_4": {
+            "offset": "0x60-0x63",
+            "length": 4,
+            "note": "not decoded by pokebot"
+          }
+        },
+        "block_D": {
+          "otName": {
+            "offset": "0x68",
+            "length": 16,
+            "note": "8 DS-encoded chars, null-terminated; not decoded by pokebot (commented out) but present in real struct"
+          },
+          "dateEggReceived": {
+            "offset": "0x78",
+            "length": 3
+          },
+          "dateMet": {
+            "offset": "0x7B",
+            "length": 3
+          },
+          "eggLocation": {
+            "offset": "0x7E",
+            "length": 2
+          },
+          "metLocation": {
+            "offset": "0x80",
+            "length": 2
+          },
+          "pokerus": {
+            "offset": "0x82",
+            "length": 1
+          },
+          "pokeball": {
+            "offset": "0x83",
+            "length": 1
+          },
+          "met_level_ot_gender": {
+            "offset": "0x84",
+            "length": 1,
+            "note": "not decoded by pokebot"
+          },
+          "encounterType": {
+            "offset": "0x85",
+            "length": 1,
+            "note": "not decoded by pokebot"
+          },
+          "reserved": {
+            "offset": "0x86-0x87",
+            "length": 2
+          }
+        },
+        "party_stats_extension": {
+          "seed_note": "This section is decrypted with a FRESH PRNG pass seeded by PID (not checksum), independent of blocks A-D.",
+          "status": {
+            "offset": "0x88",
+            "length": 1,
+            "note": "not decoded by pokebot"
+          },
+          "unknown_0x89_0x8B": {
+            "offset": "0x89-0x8B",
+            "length": 3
+          },
+          "level": {
+            "offset": "0x8C",
+            "length": 1
+          },
+          "capsuleIndex": {
+            "offset": "0x8D",
+            "length": 1,
+            "note": "not decoded by pokebot"
+          },
+          "currentHP": {
+            "offset": "0x8E",
+            "length": 2
+          },
+          "maxHP": {
+            "offset": "0x90",
+            "length": 2
+          },
+          "attack": {
+            "offset": "0x92",
+            "length": 2
+          },
+          "defense": {
+            "offset": "0x94",
+            "length": 2
+          },
+          "speed": {
+            "offset": "0x96",
+            "length": 2
+          },
+          "spAttack": {
+            "offset": "0x98",
+            "length": 2
+          },
+          "spDefense": {
+            "offset": "0x9A",
+            "length": 2
+          },
+          "mailMessage": {
+            "offset": "0x9C",
+            "length": 37,
+            "note": "not decoded by pokebot"
+          }
+        }
+      }
+    },
+    "block_permutations": {
+      "0": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "1": [
+        1,
+        2,
+        4,
+        3
+      ],
+      "2": [
+        1,
+        3,
+        2,
+        4
+      ],
+      "3": [
+        1,
+        4,
+        2,
+        3
+      ],
+      "4": [
+        1,
+        3,
+        4,
+        2
+      ],
+      "5": [
+        1,
+        4,
+        3,
+        2
+      ],
+      "6": [
+        2,
+        1,
+        3,
+        4
+      ],
+      "7": [
+        2,
+        1,
+        4,
+        3
+      ],
+      "8": [
+        3,
+        1,
+        2,
+        4
+      ],
+      "9": [
+        4,
+        1,
+        2,
+        3
+      ],
+      "10": [
+        3,
+        1,
+        4,
+        2
+      ],
+      "11": [
+        4,
+        1,
+        3,
+        2
+      ],
+      "12": [
+        2,
+        3,
+        1,
+        4
+      ],
+      "13": [
+        2,
+        4,
+        1,
+        3
+      ],
+      "14": [
+        3,
+        2,
+        1,
+        4
+      ],
+      "15": [
+        4,
+        2,
+        1,
+        3
+      ],
+      "16": [
+        3,
+        4,
+        1,
+        2
+      ],
+      "17": [
+        4,
+        3,
+        1,
+        2
+      ],
+      "18": [
+        2,
+        3,
+        4,
+        1
+      ],
+      "19": [
+        2,
+        4,
+        3,
+        1
+      ],
+      "20": [
+        3,
+        2,
+        4,
+        1
+      ],
+      "21": [
+        4,
+        2,
+        3,
+        1
+      ],
+      "22": [
+        3,
+        4,
+        2,
+        1
+      ],
+      "23": [
+        4,
+        3,
+        2,
+        1
+      ]
+    },
+    "prng": {
+      "algorithm": "Standard Gen4/5 LCRNG. seed[n+1] = (seed[n] * 0x41C64E6D + 0x6073) mod 2^32. Each 16-bit encrypted word is XORed with (seed_next >> 16) & 0xFFFF to decrypt (or apply the same XOR to re-encrypt).",
+      "multiplier": "0x41C64E6D",
+      "increment": "0x6073",
+      "block_data_seed": "checksum (the 16-bit value stored at PKM struct offset 0x06). Seed is set ONCE to checksum, then advanced once per 16-bit word across all 4 shuffled 32-byte blocks (0x08-0x87, 64 words total).",
+      "party_stats_seed": "PID (the 32-bit value at PKM struct offset 0x00). Seed is reset to PID before decrypting the party-only stat block (offset 0x88-0xDB).",
+      "unencrypted_exception": "Platinum's roamer/static-encounter pregenerated data is NOT encrypted (pokebot calls pokemon.read_data(addr, is_raw=true) which skips the PRNG XOR entirely and copies words verbatim). Gen5 roamer data IS still read through the normal encrypted path (no is_raw flag) -- only Platinum's roamer is a verified special case among the games in this repo.",
+      "shuffle_key_formula": "shift = ((PID >> 13) & 0x1F) % 24  (source computes via bit.rshift(bit.band(pid,0x3E000),0xD) % 24, algebraically identical)",
+      "block_order_by_shift": {
+        "0": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "1": [
+          1,
+          2,
+          4,
+          3
+        ],
+        "2": [
+          1,
+          3,
+          2,
+          4
+        ],
+        "3": [
+          1,
+          4,
+          2,
+          3
+        ],
+        "4": [
+          1,
+          3,
+          4,
+          2
+        ],
+        "5": [
+          1,
+          4,
+          3,
+          2
+        ],
+        "6": [
+          2,
+          1,
+          3,
+          4
+        ],
+        "7": [
+          2,
+          1,
+          4,
+          3
+        ],
+        "8": [
+          3,
+          1,
+          2,
+          4
+        ],
+        "9": [
+          4,
+          1,
+          2,
+          3
+        ],
+        "10": [
+          3,
+          1,
+          4,
+          2
+        ],
+        "11": [
+          4,
+          1,
+          3,
+          2
+        ],
+        "12": [
+          2,
+          3,
+          1,
+          4
+        ],
+        "13": [
+          2,
+          4,
+          1,
+          3
+        ],
+        "14": [
+          3,
+          2,
+          1,
+          4
+        ],
+        "15": [
+          4,
+          2,
+          1,
+          3
+        ],
+        "16": [
+          3,
+          4,
+          1,
+          2
+        ],
+        "17": [
+          4,
+          3,
+          1,
+          2
+        ],
+        "18": [
+          2,
+          3,
+          4,
+          1
+        ],
+        "19": [
+          2,
+          4,
+          3,
+          1
+        ],
+        "20": [
+          3,
+          2,
+          4,
+          1
+        ],
+        "21": [
+          4,
+          2,
+          3,
+          1
+        ],
+        "22": [
+          3,
+          4,
+          2,
+          1
+        ],
+        "23": [
+          4,
+          3,
+          2,
+          1
+        ]
+      },
+      "block_size_bytes": 32,
+      "checksum_formula": "16-bit sum (truncated mod 0x10000) of all sixteen-bit words spanning struct offset 0x08 through 0x87 inclusive (the 4 blocks A-D once decrypted+unshuffled into logical order), compared against the stored checksum at struct offset 0x06. A checksum of 0 is also treated as invalid/garbage (empty slot / mid-write)."
+    },
+    "read_algorithm_summary": [
+      "1. Read PID (4 bytes) and checksum (2 bytes at +0x06) unencrypted directly from RAM.",
+      "2. shift = ((PID >> 13) & 0x1F) % 24; block_order = block_permutations[shift] (which of the 4 physical 32-byte slots maps to logical block A/B/C/D).",
+      "3. seed = checksum. For each of the 4 physical 32-byte blocks (offsets 0x08+0x20*k for k=0..3), decrypt every 16-bit word: seed = (seed*0x41C64E6D + 0x6073) mod 2^32; word ^= (seed >> 16) & 0xFFFF.",
+      "4. Reassemble the 4 decrypted 32-byte blocks into logical order A,B,C,D using block_order (un-shuffle step) to get the 128-byte logical block region at offset 0x08-0x87.",
+      "5. Recompute the checksum: sum all 16-bit words over reassembled offset 0x08-0x87, mod 0x10000. Must equal the stored checksum AND be non-zero, else treat data as garbage/mid-write and retry next frame.",
+      "6. seed = PID (reset). Decrypt the party-stats extension (offset 0x88-0xDB, 84 bytes) the same way (LCRNG + XOR upper 16 bits), continuing seed advancement from the PID reset, NOT from the block-D seed state.",
+      "7. (Gen4 only) Append 16 zero bytes to reach 236 total.",
+      "8. Parse fields per the offset table above."
+    ]
+  },
+  "games": {
+    "diamond_pearl": {
+      "versions": {
+        "diamond": {
+          "code": "D",
+          "gamecode_usa": "ADAE",
+          "rom_offset_usa": "0x0"
+        },
+        "pearl": {
+          "code": "P",
+          "gamecode_usa": "APAE",
+          "rom_offset_usa": "0x0"
+        }
+      },
+      "mon_byte_length": 236,
+      "pointer_chain": {
+        "anchor": {
+          "bus_read_address": "0x021C489C + _ROM.offset",
+          "mainram_offset_usa": "0x1C489C",
+          "dereference": "u32 (little-endian dword) -> gives 'anchor', a live bus-address base pointer that moves each session"
+        },
+        "foe_anchor": {
+          "formula": "u32 @ (anchor + 0x226FE)"
+        },
+        "bag_page_anchor": {
+          "formula": "u32 @ (anchor + 0x560EE)"
+        },
+        "roamer_anchor": {
+          "formula": "u32 @ (anchor + 0x4272A)"
+        }
+      },
+      "fields": {
+        "start_value": {
+          "bus": "0x021066D4",
+          "mainram_offset": "0x1066D4",
+          "note": "NOT offset-adjusted in source (verified: no '+ _ROM.offset' present in lua/methods/gen_iv.lua). 0 until save is loaded; gates 'in_game' for D/P/Pt so the Journal-open screen doesn't false-positive as a loaded save."
+        },
+        "poke_balls_pocket": {
+          "formula": "anchor + 0xC5A"
+        },
+        "party_count": {
+          "formula": "anchor + 0xE"
+        },
+        "party_data": {
+          "formula": "anchor + 0x12",
+          "note": "PID of party slot 1; party slot i = party_data + (i-1)*236"
+        },
+        "foe_count": {
+          "formula": "foe_anchor - 0x2B74"
+        },
+        "current_foe": {
+          "formula": "foe_anchor - 0x2B70",
+          "note": "foe slot i = current_foe + (i-1)*236; supports 2 slots for double battles"
+        },
+        "map_header": {
+          "formula": "anchor + 0x11B2",
+          "note": "u16, index into lua/data/maps/gen_iv.lua _MAP array (map+1 for Lua 1-index)"
+        },
+        "menu_option": {
+          "bus": "0x021CDF22",
+          "mainram_offset": "0x1CDF22"
+        },
+        "trainer_x": {
+          "bus": "0x021CEF70",
+          "mainram_offset": "0x1CEF70",
+          "note": "u32, run through to_s16(): ((u32/65536)+32768) % 65536 - 32768"
+        },
+        "trainer_y": {
+          "bus": "0x021CEF74",
+          "mainram_offset": "0x1CEF74"
+        },
+        "trainer_z": {
+          "bus": "0x021CEF78",
+          "mainram_offset": "0x1CEF78"
+        },
+        "facing": {
+          "formula": "anchor + 0x247C6"
+        },
+        "bike_gear": {
+          "formula": "anchor + 0x123E"
+        },
+        "bike": {
+          "formula": "anchor + 0x1242"
+        },
+        "daycare_egg": {
+          "formula": "anchor + 0x156E",
+          "note": "u32; 0 = no egg ready"
+        },
+        "selected_starter": {
+          "formula": "anchor + 0x427A6"
+        },
+        "starters_ready": {
+          "formula": "anchor + 0x4282A"
+        },
+        "battle_bag_page": {
+          "formula": "bag_page_anchor + 0x4E"
+        },
+        "battle_menu_state": {
+          "formula": "anchor + 0x455A6",
+          "values": {
+            "1": "Menu",
+            "3": "Fight",
+            "7": "Bag",
+            "9": "Pokemon"
+          }
+        },
+        "battle_menu_state2": {
+          "formula": "anchor - 0xD3FC",
+          "values": {
+            "0x2F": "New Move (learn-move prompt) overrides battle_menu_state reading"
+          }
+        },
+        "battle_indicator": {
+          "bus": "0x021A1B2A",
+          "mainram_offset": "0x1A1B2A",
+          "values": {
+            "0x41 / 0x97 / 0xC0": "in battle (checked generically across all gens by helpers.lua)"
+          }
+        },
+        "fishing_bite_indicator": {
+          "bus": "0x021D5E16",
+          "mainram_offset": "0x1D5E16"
+        },
+        "trainer_name": {
+          "formula": "anchor - 0x22",
+          "note": "DS-encoded string, read_string() up to 16 bytes / null-terminated"
+        },
+        "trainer_id": {
+          "formula": "anchor - 0x12",
+          "note": "u16 TID at this address, u16 SID at +2"
+        },
+        "save_indicator": {
+          "bus": "0x021C491F",
+          "mainram_offset": "0x1C491F",
+          "note": "non-zero while Save menu confirmation is open"
+        },
+        "roamer": {
+          "formula": "roamer_anchor + 0x20",
+          "note": "Diamond/Pearl roamer data is read via the normal ENCRYPTED path (is_raw not set)"
+        }
+      }
+    },
+    "platinum": {
+      "version": {
+        "code": "PL",
+        "gamecode_usa": "CPUE",
+        "rom_offset_usa": "0x0"
+      },
+      "mon_byte_length": 236,
+      "pointer_chain": {
+        "anchor": {
+          "bus_read_address": "0x021C0794 + _ROM.offset",
+          "mainram_offset_usa": "0x1C0794",
+          "dereference": "u32"
+        },
+        "foe_anchor": {
+          "formula": "u32 @ (anchor + 0x217A8)"
+        }
+      },
+      "fields": {
+        "start_value": {
+          "bus": "0x02101008",
+          "mainram_offset": "0x101008",
+          "note": "NOT offset-adjusted (source has no '+ _ROM.offset' on this line)"
+        },
+        "party_count": {
+          "formula": "anchor + 0xB0"
+        },
+        "party_data": {
+          "formula": "anchor + 0xB4"
+        },
+        "foe_count": {
+          "formula": "foe_anchor - 0x2D5C"
+        },
+        "current_foe": {
+          "formula": "foe_anchor - 0x2D58"
+        },
+        "map_header": {
+          "formula": "anchor + 0x1294"
+        },
+        "menu_option": {
+          "bus": "0x021C4C86",
+          "mainram_offset": "0x1C4C86"
+        },
+        "trainer_x": {
+          "bus": "0x021C5CE4",
+          "mainram_offset": "0x1C5CE4"
+        },
+        "trainer_y": {
+          "bus": "0x021C5CE8",
+          "mainram_offset": "0x1C5CE8"
+        },
+        "trainer_z": {
+          "bus": "0x021C5CEC",
+          "mainram_offset": "0x1C5CEC"
+        },
+        "facing": {
+          "formula": "anchor + 0x238A4"
+        },
+        "bike_gear": {
+          "formula": "anchor + 0x1320"
+        },
+        "bike": {
+          "formula": "anchor + 0x1324"
+        },
+        "daycare_egg": {
+          "formula": "anchor + 0x1840"
+        },
+        "selected_starter": {
+          "formula": "anchor + 0x41850"
+        },
+        "starters_ready": {
+          "formula": "anchor + 0x418D4"
+        },
+        "battle_menu_state": {
+          "formula": "anchor + 0x44878",
+          "values": {
+            "1": "FIGHT menu",
+            "4": "Move Select",
+            "8": "Bag"
+          }
+        },
+        "battle_menu_state2": {
+          "formula": "anchor + 0x7E282"
+        },
+        "battle_indicator": {
+          "bus": "0x021D18F2",
+          "mainram_offset": "0x1D18F2"
+        },
+        "fishing_bite_indicator": {
+          "bus": "0x021CF636",
+          "mainram_offset": "0x1CF636"
+        },
+        "trainer_name": {
+          "formula": "anchor + 0x7C"
+        },
+        "trainer_id": {
+          "formula": "anchor + 0x8C"
+        },
+        "roamer": {
+          "formula": "u32 @ (anchor + 0x28364) [double pointer], then read directly at that address",
+          "note": "IMPORTANT: Platinum's roamer data is UNENCRYPTED in RAM (pokebot calls pokemon.read_data(addr, is_raw=true)) -- skip the PRNG/XOR step entirely for this one field, unlike every other party/foe/roamer read in the whole project."
+        }
+      }
+    },
+    "hgss": {
+      "versions": {
+        "heartgold": {
+          "code": "HG",
+          "gamecode_usa": "IPKE",
+          "rom_offset_usa": "0x0"
+        },
+        "soulsilver": {
+          "code": "SS",
+          "gamecode_usa": "IPGE",
+          "rom_offset_usa": "0x0"
+        }
+      },
+      "mon_byte_length": 236,
+      "pointer_chain": {
+        "anchor": {
+          "bus_read_address": "0x021D4158 + _ROM.offset",
+          "mainram_offset_usa": "0x1D4158",
+          "dereference": "u32"
+        },
+        "foe_anchor": {
+          "formula": "u32 @ (anchor + 0x6930)"
+        },
+        "bag_page_anchor": {
+          "formula": "u32 @ (anchor + 0x348C4)"
+        }
+      },
+      "fields": {
+        "poke_balls_pocket": {
+          "formula": "anchor - 0x232D4"
+        },
+        "party_count": {
+          "formula": "anchor - 0x23F44"
+        },
+        "party_data": {
+          "formula": "anchor - 0x23F40"
+        },
+        "foe_count": {
+          "formula": "foe_anchor + 0xC14"
+        },
+        "current_foe": {
+          "formula": "foe_anchor + 0xC18"
+        },
+        "map_header": {
+          "formula": "anchor - 0x22DA4"
+        },
+        "trainer_x": {
+          "bus": "0x021DA6F4",
+          "mainram_offset": "0x1DA6F4"
+        },
+        "trainer_y": {
+          "bus": "0x021DA6F8",
+          "mainram_offset": "0x1DA6F8"
+        },
+        "trainer_z": {
+          "bus": "0x021DA6FC",
+          "mainram_offset": "0x1DA6FC"
+        },
+        "facing": {
+          "formula": "anchor + 0x1DC4"
+        },
+        "bike": {
+          "formula": "anchor - 0x22D34"
+        },
+        "daycare_egg": {
+          "formula": "anchor - 0x22804"
+        },
+        "battle_menu_state": {
+          "formula": "anchor + 0x230EC",
+          "values": {
+            "1": "FIGHT menu",
+            "4": "Move Select",
+            "8": "Bag",
+            "0xA": "Pokemon"
+          }
+        },
+        "battle_menu_state2": {
+          "formula": "anchor + 0x40281",
+          "values": {
+            "0x2F": "New Move overrides battle_menu_state"
+          }
+        },
+        "battle_indicator": {
+          "bus": "0x021E76D2",
+          "mainram_offset": "0x1E76D2"
+        },
+        "fishing_bite_indicator": {
+          "bus": "0x021DD853",
+          "mainram_offset": "0x1DD853"
+        },
+        "easy_chat_open": {
+          "formula": "anchor + 0x28644"
+        },
+        "easy_chat_category_sizes": {
+          "formula": "anchor + 0x200C4"
+        },
+        "easy_chat_word_list": {
+          "formula": "anchor + 0x20124"
+        },
+        "battle_bag_page": {
+          "formula": "bag_page_anchor + 0x4E"
+        },
+        "trainer_name": {
+          "formula": "anchor - 0x23F74"
+        },
+        "trainer_id": {
+          "formula": "anchor - 0x23F64"
+        },
+        "starter_data": {
+          "formula": "anchor + 0x1BC00",
+          "note": "3 consecutive 236-byte PKM structs for the HGSS starter-choice screen (Chikorita/Cyndaquil/Totodile), read via pokemon.read_data(starter_data + i*236) for i=0..2, NORMAL encrypted path"
+        },
+        "voltorb_flip_board": {
+          "formula": "u32 @ 0x02111938 (double pointer, no _ROM.offset applied in source) + 0x45FCC",
+          "note": "Game Corner minigame board state; coin count at board_pointer - 0x69BA8"
+        }
+      }
+    },
+    "black_white": {
+      "versions": {
+        "black": {
+          "code": "B",
+          "gamecode_usa": "IRBO",
+          "rom_offset_usa": "0x0"
+        },
+        "white": {
+          "code": "W",
+          "gamecode_usa": "IRAO",
+          "rom_offset_usa": "0x20"
+        }
+      },
+      "mon_byte_length": 220,
+      "pointer_chain": {
+        "anchor": {
+          "bus_read_address": "0x02146A88 + _ROM.offset",
+          "mainram_offset_usa_black": "0x146A88",
+          "mainram_offset_usa_white": "0x146AA8",
+          "dereference": "u32",
+          "note": "anchor is ONLY used for battle_menu_state in gen5; everything else below is a static address + _ROM.offset (no double-pointer needed)"
+        }
+      },
+      "fields": {
+        "items_pouch": {
+          "bus": "0x02233FAC",
+          "mainram_offset": "0x233FAC",
+          "note": "1240 bytes long, 4-byte entries (u16 item id, u16 count)"
+        },
+        "key_items_pouch": {
+          "bus": "0x02234484",
+          "mainram_offset": "0x234484",
+          "note": "332 bytes long"
+        },
+        "tms_hms_case": {
+          "bus": "0x022345D0",
+          "mainram_offset": "0x2345D0",
+          "note": "436 bytes long"
+        },
+        "medicine_pouch": {
+          "bus": "0x02234784",
+          "mainram_offset": "0x234784",
+          "note": "192 bytes long"
+        },
+        "berries_pouch": {
+          "bus": "0x02234844",
+          "mainram_offset": "0x234844",
+          "note": "234 bytes long"
+        },
+        "running_shoes": {
+          "bus": "0x0223C054",
+          "mainram_offset": "0x23C054",
+          "note": "0 before receiving"
+        },
+        "party_count": {
+          "bus": "0x022349B0",
+          "mainram_offset": "0x2349B0"
+        },
+        "party_data": {
+          "bus": "0x022349B4",
+          "mainram_offset": "0x2349B4",
+          "note": "PID of party slot 1; slot i = party_data + (i-1)*220"
+        },
+        "step_counter": {
+          "bus": "0x02235125",
+          "mainram_offset": "0x235125",
+          "note": "likely repel-steps-remaining counter based on naming; not consumed elsewhere in fetched source -- UNVERIFIED semantics"
+        },
+        "step_cycle": {
+          "bus": "0x02235126",
+          "mainram_offset": "0x235126",
+          "note": "UNVERIFIED semantics, same caveat as step_counter"
+        },
+        "map_header": {
+          "bus": "0x0224F90C",
+          "mainram_offset": "0x24F90C"
+        },
+        "trainer_x": {
+          "bus": "0x0224F910",
+          "mainram_offset": "0x24F910"
+        },
+        "trainer_y": {
+          "bus": "0x0224F914",
+          "mainram_offset": "0x24F914"
+        },
+        "trainer_z": {
+          "bus": "0x0224F918",
+          "mainram_offset": "0x24F918"
+        },
+        "trainer_direction": {
+          "bus": "0x0224F924",
+          "mainram_offset": "0x24F924",
+          "values": {
+            "0": "Up",
+            "4": "Left",
+            "8": "Down",
+            "12": "Right"
+          }
+        },
+        "on_bike": {
+          "bus": "0x0224F94C",
+          "mainram_offset": "0x24F94C"
+        },
+        "encounter_table": {
+          "bus": "0x0224FFE0",
+          "mainram_offset": "0x24FFE0",
+          "note": "address exists in pointers table; no consuming/parsing logic found in fetched source files -- likely unused/WIP hook"
+        },
+        "map_matrix": {
+          "bus": "0x02250C1C",
+          "mainram_offset": "0x250C1C",
+          "note": "same caveat as encounter_table"
+        },
+        "phenomenon_x": {
+          "bus": "0x02257018",
+          "mainram_offset": "0x257018",
+          "note": "rustling-grass/dust-cloud/etc 'phenomenon' encounter location, read as mword(addr+2)"
+        },
+        "phenomenon_z": {
+          "bus": "0x0225701C",
+          "mainram_offset": "0x25701C"
+        },
+        "egg_hatching": {
+          "bus": "0x0226DF68",
+          "mainram_offset": "0x26DF68",
+          "note": "u32 == 1 while hatch animation is playing"
+        },
+        "battle_indicator": {
+          "bus": "0x0226ACE6",
+          "mainram_offset": "0x26ACE6",
+          "note": "0x41 during a battle"
+        },
+        "foe_count": {
+          "bus": "0x0226ACF0",
+          "mainram_offset": "0x26ACF0"
+        },
+        "current_foe": {
+          "bus": "0x0226ACF4",
+          "mainram_offset": "0x26ACF4",
+          "note": "PID of foe slot 1; slot i = current_foe + (i-1)*220. Set immediately after battle transition ends"
+        },
+        "save_indicator": {
+          "bus": "0x021F0100",
+          "mainram_offset": "0x1F0100",
+          "note": "1 while save menu is open"
+        },
+        "starter_selection_is_open": {
+          "bus": "0x022B0C40",
+          "mainram_offset": "0x2B0C40",
+          "note": "0 when opening gift box, 1 at starter select screen"
+        },
+        "battle_bag_page": {
+          "bus": "0x022962C8",
+          "mainram_offset": "0x2962C8"
+        },
+        "selected_starter": {
+          "bus": "0x02269994",
+          "mainram_offset": "0x269994",
+          "note": "0 Snivy, 1 Tepig, 2 Oshawott, 4 = none confirmed yet"
+        },
+        "text_interrupt": {
+          "bus": "0x02172BA0",
+          "mainram_offset": "0x172BA0",
+          "note": "2 = a repel/fishing dialogue box is open, 0 otherwise"
+        },
+        "battle_menu_state": {
+          "formula": "anchor + 0x1367C",
+          "values": {
+            "1": "FIGHT menu",
+            "2": "Move Select",
+            "4": "Switch/Run after faint",
+            "0": "otherwise"
+          }
+        },
+        "fishing_bite_indicator": {
+          "bus": "0x020A8362",
+          "mainram_offset": "0xA8362",
+          "note": "compared against 0xFFF1 as a u16 for a bite"
+        },
+        "fishing_no_bite": {
+          "bus": "0x021509DB",
+          "mainram_offset": "0x1509DB"
+        },
+        "trainer_name": {
+          "bus": "0x02234FB0",
+          "mainram_offset": "0x234FB0"
+        },
+        "trainer_id": {
+          "bus": "0x02234FC0",
+          "mainram_offset": "0x234FC0",
+          "note": "u16 TID here, u16 SID at +2"
+        },
+        "roamer": {
+          "bus": "0x0225960C",
+          "mainram_offset": "0x25960C",
+          "note": "read via normal ENCRYPTED path (no is_raw flag) -- differs from Platinum's roamer which is unencrypted"
+        },
+        "daycare_egg": {
+          "bus": "0x0223CB74",
+          "mainram_offset": "0x23CB74"
+        },
+        "pokedex_caught": {
+          "bus": "0x0223D1B4",
+          "mainram_offset": "0x23D1B4"
+        },
+        "pokedex_seen": {
+          "bus": "0x0223D358",
+          "mainram_offset": "0x23D358"
+        },
+        "pokedex_male": {
+          "bus": "0x0223D208",
+          "mainram_offset": "0x23D208"
+        },
+        "pokedex_female": {
+          "bus": "0x0223D25C",
+          "mainram_offset": "0x23D25C"
+        },
+        "pokedex_shiny_male": {
+          "bus": "0x0223D2B0",
+          "mainram_offset": "0x23D2B0"
+        },
+        "pokedex_shiny_female": {
+          "bus": "0x0223D304",
+          "mainram_offset": "0x23D304"
+        }
+      },
+      "pokedex_bit_formula": "For a species with National Dex number N (1-indexed), let idx = N - 1 (pokebot computes idx = i-2 where i is the 1-indexed position in its own _DEX array, which is offset by one placeholder entry). byte_addr = pokedex_<flag> + floor(idx/8); bit = idx % 8; registered = (mbyte(byte_addr) >> bit) & 1 == 1. Applies to caught/seen/male/female/shiny_male/shiny_female flag sets."
+    },
+    "b2w2": {
+      "versions": {
+        "black2": {
+          "code": "B2",
+          "gamecode_usa": "IREO",
+          "rom_offset_usa": "0x0"
+        },
+        "white2": {
+          "code": "W2",
+          "gamecode_usa": "IRDO",
+          "rom_offset_usa": "0x40"
+        }
+      },
+      "mon_byte_length": 220,
+      "pointer_chain": {
+        "anchor": {
+          "bus_read_address": "0x02141950 + _ROM.offset",
+          "mainram_offset_usa_black2": "0x141950",
+          "mainram_offset_usa_white2": "0x141990",
+          "dereference": "u32",
+          "note": "anchor is ONLY used for battle_menu_state, same pattern as B/W"
+        }
+      },
+      "fields": {
+        "items_pouch": {
+          "bus": "0x0221D9E4",
+          "mainram_offset": "0x21D9E4",
+          "note": "1240 bytes"
+        },
+        "key_items_pouch": {
+          "bus": "0x0221DEBC",
+          "mainram_offset": "0x21DEBC",
+          "note": "332 bytes"
+        },
+        "tms_hms_case": {
+          "bus": "0x0221E008",
+          "mainram_offset": "0x21E008",
+          "note": "436 bytes"
+        },
+        "medicine_pouch": {
+          "bus": "0x0221E1BC",
+          "mainram_offset": "0x21E1BC",
+          "note": "192 bytes"
+        },
+        "berries_pouch": {
+          "bus": "0x0221E27C",
+          "mainram_offset": "0x21E27C",
+          "note": "234 bytes"
+        },
+        "running_shoes": {
+          "bus": "0x0221DEC5",
+          "mainram_offset": "0x21DEC5"
+        },
+        "party_count": {
+          "bus": "0x0221E3E8",
+          "mainram_offset": "0x21E3E8"
+        },
+        "party_data": {
+          "bus": "0x0221E3EC",
+          "mainram_offset": "0x21E3EC",
+          "note": "slot i = party_data + (i-1)*220"
+        },
+        "step_counter": {
+          "bus": "0x0221EB5D",
+          "mainram_offset": "0x21EB5D",
+          "note": "UNVERIFIED semantics, same caveat as B/W"
+        },
+        "step_cycle": {
+          "bus": "0x0221EB5E",
+          "mainram_offset": "0x21EB5E"
+        },
+        "map_header": {
+          "bus": "0x0223B444",
+          "mainram_offset": "0x23B444"
+        },
+        "trainer_x": {
+          "bus": "0x0223B448",
+          "mainram_offset": "0x23B448"
+        },
+        "trainer_y": {
+          "bus": "0x0223B44C",
+          "mainram_offset": "0x23B44C"
+        },
+        "trainer_z": {
+          "bus": "0x0223B450",
+          "mainram_offset": "0x23B450"
+        },
+        "trainer_direction": {
+          "bus": "0x0223B45D",
+          "mainram_offset": "0x23B45D",
+          "values": {
+            "0": "Up",
+            "0x40": "Left",
+            "0x80": "Down",
+            "0xC0": "Right"
+          }
+        },
+        "on_bike": {
+          "bus": "0x0223B484",
+          "mainram_offset": "0x23B484"
+        },
+        "encounter_table": {
+          "bus": "0x0223B7B8",
+          "mainram_offset": "0x23B7B8",
+          "note": "same 'no consumer found' caveat as B/W"
+        },
+        "map_matrix": {
+          "bus": "0x0223C3D4",
+          "mainram_offset": "0x23C3D4"
+        },
+        "phenomenon_x": {
+          "bus": "0x022427E8",
+          "mainram_offset": "0x2427E8"
+        },
+        "phenomenon_z": {
+          "bus": "0x022427EC",
+          "mainram_offset": "0x2427EC"
+        },
+        "egg_hatching": {
+          "bus": "0x0225BB50",
+          "mainram_offset": "0x25BB50"
+        },
+        "battle_indicator": {
+          "bus": "0x02258D86",
+          "mainram_offset": "0x258D86",
+          "note": "0x41 during battle"
+        },
+        "foe_count": {
+          "bus": "0x02258D90",
+          "mainram_offset": "0x258D90"
+        },
+        "current_foe": {
+          "bus": "0x02258D94",
+          "mainram_offset": "0x258D94"
+        },
+        "save_indicator": {
+          "bus": "0x0223B4F0",
+          "mainram_offset": "0x23B4F0"
+        },
+        "starter_selection_is_open": {
+          "bus": "0x0219CFE2",
+          "mainram_offset": "0x19CFE2"
+        },
+        "battle_bag_page": {
+          "bus": "0x022845FC",
+          "mainram_offset": "0x2845FC"
+        },
+        "selected_starter": {
+          "bus": "0x022574C4",
+          "mainram_offset": "0x2574C4"
+        },
+        "text_interrupt": {
+          "bus": "0x0216E640",
+          "mainram_offset": "0x16E640"
+        },
+        "battle_menu_state": {
+          "formula": "anchor + 0x1367C",
+          "values": {
+            "1": "FIGHT menu",
+            "2": "Move Select",
+            "4": "Switch/Run after faint",
+            "0": "otherwise"
+          }
+        },
+        "fishing_bite_indicator": {
+          "bus": "0x0209B3CA",
+          "mainram_offset": "0x9B3CA"
+        },
+        "fishing_no_bite": {
+          "bus": "0x0214BC62",
+          "mainram_offset": "0x14BC62"
+        },
+        "trainer_name": {
+          "bus": "0x0221E9E8",
+          "mainram_offset": "0x21E9E8"
+        },
+        "trainer_id": {
+          "bus": "0x0221E9F8",
+          "mainram_offset": "0x21E9F8"
+        },
+        "hidden_grottos": {
+          "bus": "0x022291B0",
+          "mainram_offset": "0x2291B0",
+          "note": "byte per grotto id, bit0 = has regenerated"
+        },
+        "daycare_egg": {
+          "bus": "0x022264AC",
+          "mainram_offset": "0x2264AC"
+        },
+        "pokedex_note": "b2w2.lua does NOT override dex_registered(); it reuses gen_v.lua's function and address table verbatim (0x223D1B4 etc + _ROM.offset). See black_white.fields.pokedex_* for the base addresses; add B2=0x0/W2=0x40 offset respectively."
+      }
+    }
+  },
+  "battle_and_overworld_decode": {
+    "in_battle_flag": "helpers.lua update_foes(): reads battle_indicator byte; if it equals 0x41, 0x97, or 0xC0 (checked generically for ALL games/gens) AND a save is loaded, it attempts to read foe_count/current_foe. game_state.in_battle is actually set to (type(foe)=='table' and #foe>0) in update_game_state() -- i.e. the authoritative in-battle flag is 'did we successfully parse at least one foe', not the raw indicator byte alone. This makes it robust against reading foe data mid-transition (checksum retries happen automatically each frame until valid).",
+    "foe_slots": "foe_count (u8) tells how many foe mon structs are present (1 = single battle, 2 = double battle). Read each at current_foe + i*MON_BYTE_LENGTH for i=0..foe_count-1, through the SAME decrypt/parse pipeline as party mons (pokemon.read_data + pokemon.parse_data).",
+    "map_id_decode": "map_header is a u16 read directly (no pointer chain beyond what's listed per-game above). It indexes (0-based value -> Lua 1-indexed array, i.e. array[map_header+1]) into a per-game-family map-name table sourced from the repo: lua/data/maps/gen_iv.lua (shared by Diamond/Pearl/Platinum), lua/data/maps/hgss.lua (HeartGold/SoulSilver), lua/data/maps/gen_v.lua (shared by Black/White/Black2/White2). Not reproduced in full here (large arrays, easily re-fetched from the source URLs); sample entries verified: gen_iv index0='Mystery Zone', index3='Jubilife City'; hgss index6='Bellchime Trail'; gen_v index0='Black City'.",
+    "position_decode": "trainer_x/y/z are u32 (mdword), converted via to_s16(u32) = ((u32/65536)+32768) % 65536 - 32768 in helpers.lua. NOTE: division is by 65536 as a FLOAT (not an integer right-shift), so the raw value is a 16.16 fixed-point coordinate and to_s16 both extracts the integer/fractional position AND wraps it into a signed range. In practice trainer_x/trainer_z are used for tile-grid navigation (move_to() compares against integer targets +/- 0.5), so the fractional part represents sub-tile position during movement animation.",
+    "trainer_name_decode": "read_string() at trainer_name address: DS proprietary 2-bytes-per-character text encoding (full character table embedded in lua/methods/gen_iv.lua for gen4; gen5's read_string in lua/methods/gen_v.lua instead just does utf8.char(value) directly per 16-bit code unit -- Gen5 uses something closer to a direct Unicode/UCS-2 mapping while Gen4 needs the private DS glyph table). Null-terminated on 0xFFFF or 0x0000, max scanned length 32 bytes (16 chars) from the given address.",
+    "trainer_id_sid": "u16 TID at trainer_id address, u16 SID at trainer_id+2, for ALL games (gen4 and gen5 alike).",
+    "money_badges_playtime": "NOT implemented anywhere in pokebot-nds -- no address for money, badges, or playtime exists in any fetched methods/*.lua file. UNVERIFIED / not sourced from this repo. Save-file-based tools (PKHeX) document these at fixed byte offsets within specific save-file blocks, but that is a DIFFERENT addressing scheme (save blob offsets, not live Main RAM bus addresses) and was not cross-verified here.",
+    "repel_steps": "gen_v.lua / b2w2.lua define step_counter and step_cycle addresses (see per-game 'fields' above) but no code in the fetched source actually reads/consumes them (no repel-mode logic present in this version of the repo). Their existence + naming strongly suggests repel-step-countdown tracking, but the exact byte semantics (counts up vs down, units) are UNVERIFIED.",
+    "battle_state_enums_gen4_dp_hg_ss": {
+      "1": "Menu",
+      "3 (D/P) or 4 (HG/SS)": "Fight",
+      "7 (D/P) or 8 (HG/SS)": "Bag",
+      "9 (D/P) or 0xA (HG/SS)": "Pokemon",
+      "special": "battle_menu_state2 == 0x2F overrides to 'New Move' (evolution/level-up move-learn prompt) for D/P and HG/SS"
+    },
+    "battle_state_enum_platinum": {
+      "1": "FIGHT menu",
+      "4": "Move Select",
+      "8": "Bag",
+      "note": "Platinum's battle_menu_state2 is at anchor+0x7E282 but pt.lua doesn't override get_battle_state(), so it inherits gen_iv.lua's logic including the 0x2F 'New Move' check against battle_menu_state2"
+    },
+    "battle_state_enum_gen5": {
+      "1": "Menu",
+      "2": "Fight",
+      "4": "New Move",
+      "note": "identical logic/values for B/W and B2/W2 -- b2w2.lua does not override get_battle_state()"
+    }
+  },
+  "encounter_extras": {
+    "shiny_check": {
+      "formula": "shinyValue = TID ^ SID ^ (PID >> 16) ^ (PID & 0xFFFF); shiny = shinyValue < 8",
+      "note": "TID/SID are normally the decoded otID/otSID from the mon's own data, UNLESS the user has an 'OT override' configured (used for roamers/gifts where TID/SID aren't yet known/finalized at generation time), in which case both are forced to a config-provided SID value (a pokebot-specific workaround, not general Pokemon logic)."
+    },
+    "hidden_power": {
+      "type_formula": "lsb = (hpIV%2) + (atkIV%2)*2 + (defIV%2)*4 + (speedIV%2)*8 + (spAtkIV%2)*16 + (spDefIV%2)*32; type_index = floor((lsb*15)/63); index into ['fighting','flying','poison','ground','rock','bug','ghost','steel','fire','water','grass','electric','psychic','ice','dragon','dark']",
+      "power_formula": "slsb built the same way but using bit1 of each IV instead of bit0: slsb = ((hpIV>>1)&1) + ((atkIV>>1)&1)*2 + ((defIV>>1)&1)*4 + ((speedIV>>1)&1)*8 + ((spAtkIV>>1)&1)*16 + ((spDefIV>>1)&1)*32; power = floor((slsb*40)/63) + 30",
+      "note": "Standard Gen3-5 Hidden Power formula, unchanged from earlier gens."
+    },
+    "best_move_selection": "pokemon.find_best_attacking_move() in modules/pokemon.lua: for each of the ally's 4 moves with PP>0 and a defined 'power', applies type-effectiveness (0x if cant_hit, 0.5x if resisted_by, 2x if super_effective, looked up from a static _TYPE chart) x STAB (1.5x if move type matches one of the ally's own types) x (accuracy/100). Picks the highest resulting expected-power move. Not a RAM-read feature, purely computed from already-decoded mon+move static data -- included since it's a 'battle extra' pokebot computes that a companion app might want to mirror.",
+    "encounter_table_reading": "NOT actually implemented/consumed anywhere in the fetched source, despite 'encounter_table' and 'map_matrix' addresses existing in the gen5 pointers tables (see black_white.fields.encounter_table / map_matrix). No code path reads or parses their contents in this version of the repo -- likely a partially-built feature, unused hook, or removed functionality. Do not assume a working encounter-table-to-species decode exists to copy; this would need independent RE if desired.",
+    "checksum_retry_pattern": "Both update_party() and update_foes()/attempt_fetch() re-poll every emulated frame until pokemon.read_data() returns non-nil (i.e. until the checksum validates), which is pokebot's way of tolerating the brief window where the game is mid-write to a PKM struct in RAM. A live companion app reading RAM asynchronously (not frame-stepped) should replicate this same 'retry on checksum mismatch' pattern rather than trusting a single snapshot read."
+  },
+  "daycare_egg": {
+    "readiness_flag_only": "Every game exposes a single 'daycare_egg' address (see each game's 'fields' above) that pokebot reads as a u32/dword; a value of 0 means no egg is ready, non-zero means an egg has been generated and can be collected. This is the ONLY daycare-related address in the fetched source.",
+    "no_parent_or_compatibility_data": "pokebot-nds does NOT read daycare parent Pokemon slots, step counters toward hatching, or compatibility -- it only detects 'is an egg ready to collect' via the flag above and then walks the player to the daycare NPC. Full daycare-parent RAM structures are UNVERIFIED / not sourced from this repo."
+  },
+  "pokedex": {
+    "gen5_black_white_black2_white2": "Live RAM addresses ARE provided by pokebot-nds (dex_registered() in lua/methods/gen_v.lua, inherited unmodified by b2w2.lua) -- see 'pokedex_caught/seen/male/female/shiny_male/shiny_female' fields under games.black_white and the equivalent B2/W2 addresses (same offsets +0x0/+0x40). Bit-indexing formula given in games.black_white.pokedex_bit_formula.",
+    "gen4_diamond_pearl_platinum_hgss": "UNVERIFIED -- no dex_registered()-equivalent function or Pokedex RAM addresses exist anywhere in gen_iv.lua, pt.lua, or hgss.lua. pokebot-nds simply does not implement live Pokedex flag reading for any Gen4 title. A companion app targeting Gen4 would need to fall back to save-file parsing (PKHeX-documented Pokedex bitfields in the save blob) or independent RE of Main RAM -- neither was sourced from this repo."
+  },
+  "decode_notes": [
+    "All addresses in this file are given as (a) the literal bus address as written in pokebot-nds source (0x02xxxxxx form) alongside (b) 'mainram_offset' = bus_address - 0x02000000, matching the task's requested Main-RAM-relative-offset convention. Where a field is anchor-relative ('formula': 'anchor + 0xNNN'), the anchor itself must be resolved at runtime by reading a u32 at the given fixed bus address -- it is NOT a constant across sessions/saves (it points into a dynamically-allocated save-data structure in RAM), so no single static mainram_offset can be given for those fields; the chain must be walked live.",
+    "Verified: BizHawk's mbyte/mword/mdword = memory.read_u8/u16_le/u32_le and DeSmuME's = memory.readbyte/readwordunsigned/readdwordunsigned, called with these raw 0x02xxxxxx addresses directly (lua/detect_emu.lua). This confirms the whole pointer table operates on the NDS system bus address space where Main RAM = 0x02000000-0x023FFFFF, matching this task's '4MB at bus 0x02000000, read by offset' model.",
+    "_ROM.offset (USA language delta) is added to every FIXED address in the pointers table for gen4 games (D/P/Pt/HG/SS all have USA offset 0x0, i.e. no adjustment needed in practice) and for gen5 (B=0x0, W=0x20, B2=0x0, W2=0x40 -- White and White2 DO need the non-zero offset applied even though they're the 'USA' cart, because the offset table is keyed by per-language ROM padding differences within each individual game, not by 'is this the USA version'). Double-check White/White2 addresses include their +0x20/+0x40 delta; Diamond/Pearl/Platinum/HeartGold/SoulSilver/Black/Black2 need no adjustment for USA.",
+    "Two fixed addresses (start_value for D/P at 0x021066D4, and for Platinum at 0x02101008) are verified from source to NOT receive the _ROM.offset addition, unlike every other fixed address in their respective files -- this could be an oversight in the original project (or these values are genuinely language-invariant), but it is what the shipped code does, and matches its behavior 1:1.",
+    "Platinum's roamer data is uniquely UNENCRYPTED in RAM (is_raw=true skips the whole PRNG/XOR pass) -- every other roamer/party/foe/starter read in every other game goes through the full encrypted decode pipeline. This is the single most easily-missed special case in the whole dataset.",
+    "The block permutation table (24 entries), the LCRNG constants (0x41C64E6D / 0x6073), the shuffle-shift formula ((PID>>13)&0x1F)%24, and the two-stage seed (checksum for blocks A-D, PID for the party-stats extension) are all identical between Gen4 and Gen5 in this source -- the only true generational differences in the PKM struct itself are: (1) total length 236 (gen4, +16 zero-padded 'ball seal' bytes) vs 220 (gen5), and (2) nature is derived as PID%25 in gen4 vs read as an explicit byte at offset 0x41 in gen5.",
+    "Gamecodes were NOT directly present in pokebot-nds source (it only reads a 1-2 char title-suffix + a 1-byte region code, sufficient for ITS purposes but not the full 4-char header code) -- the 4-char USA gamecodes in this file were independently verified via WebSearch against GameTDB (gametdb.com/DS/IRAO, gametdb.com/DS/IREO) and TWL product-code references, and are considered high-confidence, not merely inferred.",
+    "Money, badges, playtime, EU 4-char gamecodes, gen4 live Pokedex addresses, and full daycare-parent structures are explicitly called out above as UNVERIFIED / not sourced from pokebot-nds -- see the 'UNVERIFIED' markers throughout games/pokedex/battle_and_overworld_decode/gamecodes sections rather than assuming silence means confirmed-absent."
+  ]
+}

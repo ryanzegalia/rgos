@@ -1,0 +1,15 @@
+[Unit]
+Description=lowerdeck-catalog (bottom touch frontend) boot-wire
+Wants=essway.service
+After=essway.service lowerdeck-menu.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# bootanim.stop is now touched by catalog.py itself after its FIRST PAINTED FRAME
+# (not here at service start, which killed the anim seconds early). If the catalog
+# never paints, the player's own --max-seconds 45 backstop still ends it.
+ExecStart=/bin/bash /storage/lowerdeck/boot-catalog.sh
+
+[Install]
+WantedBy=rocknix.target

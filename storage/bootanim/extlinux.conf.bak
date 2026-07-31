@@ -1,0 +1,4 @@
+LABEL ROCKNIX
+  LINUX /KERNEL
+  FDT /device_trees/rk3568-anbernic-rg-ds.dtb
+  APPEND boot=LABEL=ROCKNIX disk=LABEL=STORAGE quiet console=ttyS2,1500000 console=tty0 systemd.debug_shell=ttyS2

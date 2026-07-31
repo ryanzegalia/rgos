@@ -1,0 +1,22 @@
+# suspend-magic.service - save-state insurance + haptic power journey across suspend.
+# Same lifecycle pattern as emu-pause-sleep.service: pulled in by sleep.target, ExecStart
+# runs pre-suspend, StopWhenUnneeded stops it after the cycle so ExecStop = post-resume.
+#
+# ORDERING IS LOAD-BEARING: Before=emu-pause-sleep.service means the save-state fires
+# while the core can still service UDP commands - a SIGSTOPped RetroArch can't save.
+# Stop order reverses automatically: emu-pause CONTs the emulators first, then our post
+# runs (screens on + wake haptic) against a live system.
+[Unit]
+Description=Magic suspend: save-state insurance + haptics (pre) / wake feel (post)
+Before=sleep.target emu-pause-sleep.service
+StopWhenUnneeded=yes
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=8
+ExecStart=/usr/bin/python3 /storage/lowerdeck/suspend_magic.py pre
+ExecStop=/usr/bin/python3 /storage/lowerdeck/suspend_magic.py post
+
+[Install]
+WantedBy=sleep.target

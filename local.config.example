@@ -1,0 +1,30 @@
+# RGOS -- local config TEMPLATE
+#
+# Copy this file to `local.config` and fill in YOUR values.
+# `local.config` is gitignored and is NEVER committed. This keeps every personal
+# value (device IP, creds, account logins, device IDs) out of the public repo.
+# Anything device- or person-specific belongs here, not in tracked files.
+
+# --- Your RG DS device (for deploy/provision scripts) ---
+RGDS_HOST=192.168.1.xxx
+RGDS_SSH_USER=root
+# optional: the device's own LAN IP (provision autodetects if unset; used for the stream)
+RGDS_LAN_IP=
+# (the default ROCKNIX password is well-known; change it on your device and do
+#  not store it here in plaintext if you can avoid it)
+
+# --- Build environment ---
+ROCKNIX_BUILD_WSL=ROCKNIX-build
+ROCKNIX_BUILD_DIR=/build/rocknix/distribution
+
+# --- ScreenScraper: the RGOS application devid is shipped (obfuscated) in the
+#     image. These are YOUR personal account, collected at first-boot onboarding,
+#     stored on-device only -- never committed. ---
+SCREENSCRAPER_USER=
+SCREENSCRAPER_PASS=
+
+# --- RetroAchievements: your account, entered in RetroArch at runtime. ---
+RETROACHIEVEMENTS_USER=
+
+# --- Syncthing: device IDs are generated per device at pairing time. ---
+SYNCTHING_DEVICE_ID=

@@ -1,0 +1,17 @@
+# PWR-1: pause every emulator across suspend (see suspend-pause.sh for the why).
+# Deployed to /storage/.config/system.d/ and enabled (WantedBy=sleep.target): the unit
+# starts when sleep.target is pulled in (ExecStart = pre-suspend, ordered Before= it) and
+# StopWhenUnneeded stops it once the sleep cycle ends (ExecStop = post-resume).
+[Unit]
+Description=SIGSTOP emulators across suspend, SIGCONT on resume (PWR-1)
+Before=sleep.target
+StopWhenUnneeded=yes
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh /storage/lowerdeck/suspend-pause.sh pre
+ExecStop=/bin/sh /storage/lowerdeck/suspend-pause.sh post
+
+[Install]
+WantedBy=sleep.target

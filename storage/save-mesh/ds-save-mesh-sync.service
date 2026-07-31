@@ -1,0 +1,10 @@
+[Unit]
+Description=Bridge DraStic DS .dsv saves into the Syncthing mesh (bidirectional, newest-wins)
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/storage/.config/system/bin/ds-save-mesh-sync.sh
+
+[Install]
+WantedBy=multi-user.target

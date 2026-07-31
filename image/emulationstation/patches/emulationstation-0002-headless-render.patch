@@ -1,0 +1,78 @@
+diff --git a/es-app/src/main.cpp b/es-app/src/main.cpp
+index be706ade5..e448dc27d 100644
+--- a/es-app/src/main.cpp
++++ b/es-app/src/main.cpp
+@@ -200,6 +200,9 @@ bool parseArgs(int argc, char* argv[])
+ 		else if(strcmp(argv[i], "--windowed") == 0)
+ 		{
+ 			Settings::getInstance()->setBool("Windowed", true);
++		}else if(strcmp(argv[i], "--headless") == 0)
++		{
++			Settings::getInstance()->setBool("Headless", true);
+ 		}else if(strcmp(argv[i], "--vsync") == 0)
+ 		{
+ 			bool vsync = (strcmp(argv[i + 1], "on") == 0 || strcmp(argv[i + 1], "1") == 0) ? true : false;
+@@ -743,7 +746,8 @@ int main(int argc, char* argv[])
+ 			    continue;
+ #endif
+ 
+-				TRYCATCH("InputManager::parseEvent", InputManager::getInstance()->parseEvent(event, &window));
++				if(!Settings::getInstance()->getBool("Headless"))
++					TRYCATCH("InputManager::parseEvent", InputManager::getInstance()->parseEvent(event, &window));
+ 
+ 				if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_RESIZED && Settings::getInstance()->getBool("Windowed"))
+ 				{
+@@ -805,7 +809,8 @@ int main(int argc, char* argv[])
+ 			deltaTime = 1000;
+ 
+ 		TRYCATCH("Window.update" ,window.update(deltaTime))	
+-		TRYCATCH("Window.render", window.render())
++		if(!Settings::getInstance()->getBool("Headless"))
++			TRYCATCH("Window.render", window.render())
+ 
+ /*
+ #ifdef WIN32		
+@@ -819,7 +824,16 @@ int main(int argc, char* argv[])
+ #endif
+ */
+ 
+-		Renderer::swapBuffers();		
++		if(!Settings::getInstance()->getBool("Headless"))
++			Renderer::swapBuffers();
++		else
++		{
++			// Headless launch backend has no vsync swap to pace the loop, so the
++			// while(running) loop would free-spin a core. Cap to ~30 Hz; the :1234
++			// launch IPC is still serviced within one frame.
++			int frameMs = (int)SDL_GetTicks() - curTime;
++			if(frameMs < 33) SDL_Delay(33 - frameMs);
++		}
+ 	}
+ 
+ 	if (Utils::Platform::isFastShutdown())
+diff --git a/es-core/src/Settings.cpp b/es-core/src/Settings.cpp
+index b4ca19ad6..7e6fabe31 100644
+--- a/es-core/src/Settings.cpp
++++ b/es-core/src/Settings.cpp
+@@ -138,6 +138,7 @@ void Settings::setDefaults()
+ 	mBoolMap["ShowVideoPreviews"] = Settings::_ShowVideoPreviews;
+ 	mBoolMap["ShowFoldersFirst"] = Settings::_ShowFoldersFirst;
+ 	mBoolMap["DrawFramerate"] = false;
++	mBoolMap["Headless"] = false;
+ 	mBoolMap["ScrollLoadMedias"] = false;	
+ 	mBoolMap["ShowExit"] = true;
+ 	mBoolMap["ExitOnRebootRequired"] = false;
+diff --git a/es-core/src/renderers/Renderer.cpp b/es-core/src/renderers/Renderer.cpp
+index 955f5387b..f19bbdc77 100644
+--- a/es-core/src/renderers/Renderer.cpp
++++ b/es-core/src/renderers/Renderer.cpp
+@@ -217,6 +217,9 @@ namespace Renderer
+ 
+ 		unsigned int windowFlags = (Settings::getInstance()->getBool("Windowed") ? 0 : (Settings::getInstance()->getBool("FullscreenBorderless") ? SDL_WINDOW_BORDERLESS : SDL_WINDOW_FULLSCREEN)) | getWindowFlags();
+ 
++		if(Settings::getInstance()->getBool("Headless"))
++			windowFlags = SDL_WINDOW_HIDDEN | getWindowFlags();
++
+ #if WIN32
+ 		if (Settings::getInstance()->getBool("AlwaysOnTop"))
+ 			windowFlags |= SDL_WINDOW_ALWAYS_ON_TOP;

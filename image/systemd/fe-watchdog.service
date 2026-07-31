@@ -1,0 +1,7 @@
+[Unit]
+Description=RG DS lowerdeck frontend health watchdog
+After=essway.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /storage/lowerdeck/fe-watchdog.sh

@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch DraStic DS save dir; sync to mesh when a .dsv changes (DraStic writes on exit)
+
+[Path]
+PathChanged=/storage/roms/nds
+Unit=ds-save-mesh-sync.service
+
+[Install]
+WantedBy=multi-user.target

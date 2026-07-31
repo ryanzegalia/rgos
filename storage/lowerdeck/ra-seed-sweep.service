@@ -1,0 +1,14 @@
+[Unit]
+Description=RA offline-cache seed sweep (new ROMs -> cached achievements data)
+# Best-effort ordering; the script itself exits quietly when the proxy is
+# down or the device is offline, so hard dependencies would only add noise.
+After=network-online.target raofflineproxy.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /storage/lowerdeck/ra_seed_sweep.py
+# Hashing reads whole ROMs off the SD -- keep it invisible next to a game
+# that might start mid-run (the script also refuses to START during one).
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=2h

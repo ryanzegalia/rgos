@@ -1,0 +1,15 @@
+# Download Play transfer portal -- ON-DEMAND (do NOT enable; Settings starts/stops it,
+# and the daemon self-exits after ~15 idle minutes). Install:
+#   cp dlplay.service /storage/.config/system.d/ && systemctl daemon-reload
+[Unit]
+Description=Download Play transfer portal (lowerdeck dlplay)
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /storage/lowerdeck/dlplay/server.py
+Restart=no
+Nice=5
+
+[Install]
+WantedBy=rocknix.target

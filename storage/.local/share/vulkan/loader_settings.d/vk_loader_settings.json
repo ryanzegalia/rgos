@@ -1,0 +1,19 @@
+{
+    "file_format_version": "1.0.0",
+    "settings": {
+        "layers": [
+            {
+                "name": "VK_LAYER_rgos_fps",
+                "path": "/storage/lowerdeck/tools/rgosfps/VkLayer_rgos_fps.json",
+                "treat_as_implicit_manifest": false,
+                "control": "on"
+            },
+            {
+                "name": "VK_LAYER_window_system_integration",
+                "path": "/usr/share/vulkan/implicit_layer.d/VkLayer_window_system_integration.json",
+                "treat_as_implicit_manifest": true,
+                "control": "auto"
+            }
+        ]
+    }
+}

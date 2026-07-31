@@ -1,0 +1,1552 @@
+{
+ "meta": {
+  "sources": {
+   "gen3": [
+    {
+     "id": "pret_pokeemerald",
+     "name": "pret/pokeemerald decompilation",
+     "url": "https://github.com/pret/pokeemerald",
+     "files_used": [
+      "https://raw.githubusercontent.com/pret/pokeemerald/master/include/global.h (SaveBlock1, SaveBlock2 struct layouts, byte-offset comments in source)",
+      "https://raw.githubusercontent.com/pret/pokeemerald/master/include/pokemon.h (PokemonSubstruct0-3, BoxPokemon struct)"
+     ],
+     "note": "Struct field offsets are given directly as /*0xNN*/ comments in the header source; these were read verbatim (not paraphrased)."
+    },
+    {
+     "id": "pret_pokeruby",
+     "name": "pret/pokeruby decompilation",
+     "url": "https://github.com/pret/pokeruby",
+     "files_used": [
+      "https://raw.githubusercontent.com/pret/pokeruby/master/include/global.h"
+     ],
+     "note": "Used for Ruby/Sapphire SaveBlock1/SaveBlock2 struct layout (static, non-DMA-shifted save blocks: gSaveBlock1 @ 0x02025734, gSaveBlock2 @ 0x02024EA4 per the header's own address comment)."
+    },
+    {
+     "id": "pret_pokefirered",
+     "name": "pret/pokefirered decompilation",
+     "url": "https://github.com/pret/pokefirered",
+     "files_used": [
+      "https://raw.githubusercontent.com/pret/pokefirered/master/include/global.h"
+     ],
+     "note": "Used for FireRed/LeafGreen SaveBlock1/SaveBlock2 struct layout."
+    },
+    {
+     "id": "pokebot_gen3",
+     "name": "40Cakes/pokebot-gen3 (Python mGBA-based shiny-hunting bot; live memory reader for R/S/E/FR/LG)",
+     "url": "https://github.com/40Cakes/pokebot-gen3",
+     "files_used": [
+      "modules/memory.py (read_symbol/get_save_block mechanics, DMA-shift-safe pointer dereference, XOR encryption key logic, event flag/var offset math)",
+      "modules/save_data.py, modules/player.py (SaveBlock1/2 field offsets: money, coins, registered item, player name/gender/trainer id, map coords, party count/offset, item bag)",
+      "modules/pokemon.py (100-byte structure decode, substructure permutation table, XOR key, species/ability/IV/ribbon/met-location decode, shiny formula, party-only extension fields at offsets 80-99)",
+      "modules/pokemon_party.py, modules/pokedex.py, modules/daycare.py, modules/battle_state.py, modules/game.py",
+      "modules/data/symbols/*.sym (pokeemerald.sym, pokeruby.sym, pokeruby_rev1.sym, pokesapphire.sym, pokesapphire_rev1.sym, pokefirered.sym, pokefirered_rev1.sym, pokeleafgreen.sym, pokeleafgreen_rev1.sym -- these ARE the linker symbol tables produced by building the pret decompilation projects, i.e. ground-truth addresses for the real retail ROMs, since pret builds are byte-identical to the commercial ROMs)",
+      "modules/data/event_flags/{rs,emerald,frlg}.txt (event flag name->number tables, incl. BADGE01_GET..BADGE08_GET)",
+      "modules/data/event_vars/{rs,emerald,frlg}.txt (event var name->number table, incl. REPEL_STEP_COUNT)",
+      "modules/data/species.json (per-internal-index species record incl. national_dex_number -- used to build the internal->national dex mapping table below)"
+     ],
+     "note": "Explicitly named by the requester as the best single source; verified by direct file read (curl), not summarization. Its symbol tables are literal build artifacts of the pret projects, and its Python decode logic cross-validates exactly against the pret header struct comments (independently fetched) -- e.g. Emerald money offset 0x490, SaveBlock1 flags offset 0x1270/vars 0x139C, encryptionKey 0xAC, party offset 0x238/party count 0x234 all match exactly between the two independent sources."
+    },
+    {
+     "id": "bulbapedia_data_structure",
+     "name": "Bulbapedia: Pokemon data structure (Generation III)",
+     "url": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_data_structure_(Generation_III)",
+     "note": "Cross-checked (2026-07-16 fetch): confirms the 100-byte layout (PID 0x00, OTID 0x04, nickname 0x08 x10, language 0x12, flags 0x13, OT name 0x14 x7, markings 0x1B, checksum 0x1C, padding 0x1E, encrypted data 0x20 x48) exactly matches pret/pokebot-gen3 byte offsets. Did not independently list the substructure permutation table, XOR key formula, or shiny formula -- those are sourced from pokebot-gen3 (which matches the community-known formulas from Bulbapedia's companion page 'Pokemon data substructures (Generation III)', not independently re-fetched this session)."
+    },
+    {
+     "id": "cfru",
+     "name": "Skeli789/Complete-Fire-Red-Upgrade (CFRU) -- common base engine for Radical Red and (via its fork 'Dynamic Pokemon Expansion') Unbound",
+     "url": "https://github.com/Skeli789/Complete-Fire-Red-Upgrade",
+     "files_used": [
+      "include/pokemon.h"
+     ],
+     "note": "Used only for the ROM-hack notes section. Radical Red's own source is not public; Unbound's engine (Dynamic-Pokemon-Expansion, also by Skeli789) is a fork of CFRU. This does NOT verify Radical Red/Unbound's actual shipped structs -- flagged as inference-from-common-ancestor in hack_notes, not a direct read of either hack's binary/source."
+    },
+    {
+     "id": "datacrystal_gap",
+     "name": "Data Crystal (datacrystal.tcrf.net) -- attempted cross-check, no usable Gen3 live-RAM map found",
+     "url": "https://datacrystal.tcrf.net/wiki/Pok%C3%A9mon_3rd_Generation",
+     "note": "GAP: could not locate a Data Crystal 'RAM map' page for Emerald/Ruby/Sapphire/FireRed/LeafGreen analogous to the Gen1/Gen2 RAM map pages that exist on the site (e.g. Pokemon Red and Blue/RAM map, Pokemon Crystal/RAM map). Gen3 datacrystal content is ROM-offset-oriented, not live-RAM-oriented. Cross-check requirement partially unmet -- addresses here are validated by the pret-header vs pokebot-gen3 agreement instead (see pokebot_gen3 note)."
+    }
+   ],
+   "gen45": [
+    "https://github.com/wyanido/pokebot-nds (commit d73aee2, main branch, fetched 2026-07-16 via raw.githubusercontent.com)",
+    "lua/detect_game.lua - gamecode/language detection, per-version _ROM.offset table",
+    "lua/detect_emu.lua - confirms mbyte/mword/mdword map directly onto NDS bus addresses (0x02000000-0x023FFFFF = Main RAM, BizHawk 'System Bus' domain / DeSmuME direct memory.readbyte)",
+    "lua/helpers.lua - update_party/update_foes/update_game_state, battle detection, map_header->name lookup, trainer_x/y/z fixed-point decode",
+    "lua/methods/global.lua - generic bot logic (no addresses; uses the `pointers` table built per-game)",
+    "lua/methods/gen_iv.lua - update_pointers() for Diamond/Pearl (base gen4 pointer table)",
+    "lua/methods/pt.lua - update_pointers() override for Platinum",
+    "lua/methods/hgss.lua - update_pointers() override for HeartGold/SoulSilver",
+    "lua/methods/gen_v.lua - update_pointers() for Black/White (base gen5 pointer table), plus dex_registered() live Pokedex flags",
+    "lua/methods/b2w2.lua - update_pointers() override for Black 2/White 2",
+    "lua/modules/pokemon.lua - pokemon.read_data() (decrypt) and pokemon.parse_data() (field layout), the core Gen4/5 PKM decode",
+    "lua/data/maps/gen_iv.lua, lua/data/maps/hgss.lua, lua/data/maps/gen_v.lua - map_header -> map name arrays (0-indexed value -> Lua 1-indexed array)",
+    "lua/data/misc.lua - static tables _NATURE, _GENDER, _LANGUAGE, _ITEM, _ABILITY, _MOVE, _DEX (used only to relabel already-decoded numeric fields; not RAM addresses)",
+    "WebSearch cross-verification of USA 4-char NDS gamecodes: GameTDB (gametdb.com/DS/IRAO, gametdb.com/DS/IREO) and TWL product-code listings for ADAE/APAE/CPUE/IPKE/IPGE/IRBO/IRAO/IREO/IRDO"
+   ]
+  }
+ },
+ "profiles": {
+  "ruby_sapphire_us": {
+   "era": 3,
+   "decoder": "gen3",
+   "monspec": {
+    "size": 100,
+    "data_off": 32,
+    "checksum": 28,
+    "g3_orders": [
+     "GAEM",
+     "GAME",
+     "GEAM",
+     "GEMA",
+     "GMAE",
+     "GMEA",
+     "AGEM",
+     "AGME",
+     "AEGM",
+     "AEMG",
+     "AMGE",
+     "AMEG",
+     "EGAM",
+     "EGMA",
+     "EAGM",
+     "EAMG",
+     "EMGA",
+     "EMAG",
+     "MGAE",
+     "MGEA",
+     "MAGE",
+     "MAEG",
+     "MEGA",
+     "MEAG"
+    ],
+    "party_fields": {
+     "status": 80,
+     "level": 84,
+     "hp": 86,
+     "max_hp": 88
+    }
+   },
+   "addrs": {
+    "party_count": 50348880,
+    "party_mons": 50348896,
+    "enemy_party": 50349504,
+    "battle_flags": 33700344,
+    "saveblock1": 33707828,
+    "saveblock2": 33705636
+   },
+   "sb_offsets": {
+    "coords": 0,
+    "map": 4,
+    "money": 1168,
+    "coins": 1172,
+    "flags_base": 4640,
+    "vars_base": 4928,
+    "player_name": 0,
+    "trainer_id": 10,
+    "playtime_h": 14,
+    "dex_owned": 40,
+    "dex_seen": 92,
+    "dex_flag_bytes": 52,
+    "repel": 4994
+   },
+   "badge_bits": [
+    [
+     4896,
+     7
+    ],
+    [
+     4897,
+     0
+    ],
+    [
+     4897,
+     1
+    ],
+    [
+     4897,
+     2
+    ],
+    [
+     4897,
+     3
+    ],
+    [
+     4897,
+     4
+    ],
+    [
+     4897,
+     5
+    ],
+    [
+     4897,
+     6
+    ]
+   ],
+   "gba_code": ""
+  },
+  "emerald_us": {
+   "era": 3,
+   "decoder": "gen3",
+   "monspec": {
+    "size": 100,
+    "data_off": 32,
+    "checksum": 28,
+    "g3_orders": [
+     "GAEM",
+     "GAME",
+     "GEAM",
+     "GEMA",
+     "GMAE",
+     "GMEA",
+     "AGEM",
+     "AGME",
+     "AEGM",
+     "AEMG",
+     "AMGE",
+     "AMEG",
+     "EGAM",
+     "EGMA",
+     "EAGM",
+     "EAMG",
+     "EMGA",
+     "EMAG",
+     "MGAE",
+     "MGEA",
+     "MAGE",
+     "MAEG",
+     "MEGA",
+     "MEAG"
+    ],
+    "party_fields": {
+     "status": 80,
+     "level": 84,
+     "hp": 86,
+     "max_hp": 88
+    }
+   },
+   "addrs": {
+    "party_count": 33703145,
+    "party_mons": 33703148,
+    "enemy_party": 33703748,
+    "battle_flags": 33697772,
+    "saveblock1_ptr": 50355596,
+    "saveblock2_ptr": 50355600,
+    "main_cb2": 50340548,
+    "battle_cb2": 134448160,
+    "battler_party_indexes": 33701998
+   },
+   "sb_offsets": {
+    "coords": 0,
+    "map": 4,
+    "money": 1168,
+    "money_key": 172,
+    "coins": 1172,
+    "flags_base": 4720,
+    "vars_base": 5020,
+    "player_name": 0,
+    "trainer_id": 10,
+    "playtime_h": 14,
+    "dex_owned": 40,
+    "dex_seen": 92,
+    "dex_flag_bytes": 52,
+    "repel": 5086
+   },
+   "badge_bits": [
+    [
+     4988,
+     7
+    ],
+    [
+     4989,
+     0
+    ],
+    [
+     4989,
+     1
+    ],
+    [
+     4989,
+     2
+    ],
+    [
+     4989,
+     3
+    ],
+    [
+     4989,
+     4
+    ],
+    [
+     4989,
+     5
+    ],
+    [
+     4989,
+     6
+    ]
+   ],
+   "touch": {
+    "windows": 33685508,
+    "bg0_y": 33697302,
+    "battle_comm": 33702706,
+    "action_cursor": 33703084,
+    "move_cursor": 33703088,
+    "battler_in_menu": 33703096,
+    "controller_funcs": 50355552,
+    "num_moves": 50355576,
+    "active_battler": 33701988,
+    "text_printers": 33685936,
+    "h_choose_action": 134575496,
+    "h_choose_move": 134577148,
+    "win_action_menu": 2,
+    "win_move_slots": [
+     3,
+     4,
+     5,
+     6
+    ],
+    "win_msg": 0,
+    "printer": {
+     "count": 32,
+     "stride": 36,
+     "active_off": 27,
+     "state_off": 28,
+     "wait_states": [
+      1,
+      2,
+      3
+     ]
+    },
+    "start_menu": {
+     "start_win": 33803660,
+     "start_cursor": 33781262,
+     "start_order": 33781264,
+     "start_num": 33781263
+    },
+    "menu": {
+     "base": 33803664,
+     "yesno_win": 33803679,
+     "off": {
+      "cursor_off": 2,
+      "min_off": 3,
+      "max_off": 4,
+      "windowid_off": 5,
+      "columns_off": 9,
+      "rows_off": 10
+     }
+    }
+   },
+   "gba_code": "BPEE"
+  },
+  "firered_leafgreen_us": {
+   "era": 3,
+   "decoder": "gen3",
+   "monspec": {
+    "size": 100,
+    "data_off": 32,
+    "checksum": 28,
+    "g3_orders": [
+     "GAEM",
+     "GAME",
+     "GEAM",
+     "GEMA",
+     "GMAE",
+     "GMEA",
+     "AGEM",
+     "AGME",
+     "AEGM",
+     "AEMG",
+     "AMGE",
+     "AMEG",
+     "EGAM",
+     "EGMA",
+     "EAGM",
+     "EAMG",
+     "EMGA",
+     "EMAG",
+     "MGAE",
+     "MGEA",
+     "MAGE",
+     "MAEG",
+     "MEGA",
+     "MEAG"
+    ],
+    "party_fields": {
+     "status": 80,
+     "level": 84,
+     "hp": 86,
+     "max_hp": 88
+    }
+   },
+   "addrs": {
+    "party_count": 33701929,
+    "party_mons": 33702532,
+    "enemy_party": 33701932,
+    "battle_flags": 33696588,
+    "saveblock1_ptr": 50352136,
+    "saveblock2_ptr": 50352140,
+    "main_cb2": 50344180,
+    "battle_cb2": 134287636,
+    "battler_party_indexes": 33700814,
+    "tile_enc": {
+     "map_header": 33779196,
+     "backup_layout": 50352192,
+     "primary_count": 640,
+     "enc_shift": 24,
+     "enc_mask": 7
+    },
+    "map_names": {
+     "header": 33779196,
+     "secid_off": 20,
+     "table": 138353948,
+     "base": 88,
+     "count": 109
+    },
+    "ow_sprites": {
+     "gfx_ptrs": 138018336,
+     "palettes": 138039752
+    }
+   },
+   "sb_offsets": {
+    "coords": 0,
+    "map": 4,
+    "money": 656,
+    "money_key": 3872,
+    "coins": 660,
+    "flags_base": 3808,
+    "vars_base": 4096,
+    "player_name": 0,
+    "trainer_id": 10,
+    "playtime_h": 14,
+    "dex_owned": 40,
+    "dex_seen": 92,
+    "dex_flag_bytes": 52,
+    "repel": 4160
+   },
+   "badge_bits": [
+    [
+     4068,
+     0
+    ],
+    [
+     4068,
+     1
+    ],
+    [
+     4068,
+     2
+    ],
+    [
+     4068,
+     3
+    ],
+    [
+     4068,
+     4
+    ],
+    [
+     4068,
+     5
+    ],
+    [
+     4068,
+     6
+    ],
+    [
+     4068,
+     7
+    ]
+   ],
+   "touch": {
+    "windows": 33686708,
+    "bg0_y": 33696118,
+    "battle_comm": 33701506,
+    "action_cursor": 33701880,
+    "move_cursor": 33701884,
+    "battler_in_menu": 33701892,
+    "controller_funcs": 50352096,
+    "num_moves": 50352120,
+    "active_battler": 33700804,
+    "text_printers": 33685556,
+    "h_choose_action": 134407244,
+    "h_choose_move": 134408740,
+    "win_action_menu": 2,
+    "win_move_slots": [
+     3,
+     4,
+     5,
+     6
+    ],
+    "win_msg": 0,
+    "printer": {
+     "count": 32,
+     "stride": 36,
+     "active_off": 27,
+     "state_off": 28,
+     "wait_states": [
+      1,
+      2,
+      3
+     ]
+    },
+    "start_menu": {
+     "start_win": 33795040,
+     "start_cursor": 33779956,
+     "start_order": 33779958,
+     "start_num": 33779957,
+     "start_cb": 33779952,
+     "start_cb_input": 134673044
+    },
+    "menu": {
+     "base": 33795556,
+     "yesno_win": 33795571,
+     "off": {
+      "cursor_off": 2,
+      "min_off": 3,
+      "max_off": 4,
+      "windowid_off": 5,
+      "columns_off": 9,
+      "rows_off": 10
+     }
+    }
+   },
+   "gba_code": ""
+  },
+  "diamond_us": {
+   "era": 4,
+   "decoder": "gen45",
+   "mon_len": 236,
+   "addrs": {
+    "anchor": 1853596,
+    "foe_anchor": [
+     "anchor",
+     141054
+    ],
+    "party_count": [
+     "anchor",
+     14
+    ],
+    "party": [
+     "anchor",
+     18
+    ],
+    "foe_count": [
+     "foe",
+     -11124
+    ],
+    "foe": [
+     "foe",
+     -11120
+    ],
+    "map": [
+     "anchor",
+     4530
+    ],
+    "trainer_x": [
+     "static",
+     1896304
+    ],
+    "trainer_y": [
+     "static",
+     1896308
+    ],
+    "daycare_egg": [
+     "anchor",
+     5486
+    ]
+   }
+  },
+  "pearl_us": {
+   "era": 4,
+   "decoder": "gen45",
+   "mon_len": 236,
+   "addrs": {
+    "anchor": 1853596,
+    "foe_anchor": [
+     "anchor",
+     141054
+    ],
+    "party_count": [
+     "anchor",
+     14
+    ],
+    "party": [
+     "anchor",
+     18
+    ],
+    "foe_count": [
+     "foe",
+     -11124
+    ],
+    "foe": [
+     "foe",
+     -11120
+    ],
+    "map": [
+     "anchor",
+     4530
+    ],
+    "trainer_x": [
+     "static",
+     1896304
+    ],
+    "trainer_y": [
+     "static",
+     1896308
+    ],
+    "daycare_egg": [
+     "anchor",
+     5486
+    ]
+   }
+  },
+  "platinum_us": {
+   "era": 4,
+   "decoder": "gen45",
+   "mon_len": 236,
+   "addrs": {
+    "anchor": 1836948,
+    "foe_anchor": [
+     "anchor",
+     137128
+    ],
+    "party_count": [
+     "anchor",
+     176
+    ],
+    "party": [
+     "anchor",
+     180
+    ],
+    "foe_count": [
+     "foe",
+     -11612
+    ],
+    "foe": [
+     "foe",
+     -11608
+    ],
+    "map": [
+     "anchor",
+     4756
+    ],
+    "trainer_x": [
+     "static",
+     1858788
+    ],
+    "trainer_y": [
+     "static",
+     1858792
+    ],
+    "daycare_egg": [
+     "anchor",
+     6208
+    ]
+   }
+  },
+  "heartgold_us": {
+   "era": 4,
+   "decoder": "gen45",
+   "mon_len": 236,
+   "addrs": {
+    "anchor": 1917272,
+    "foe_anchor": [
+     "anchor",
+     26928
+    ],
+    "party_count": [
+     "anchor",
+     -147268
+    ],
+    "party": [
+     "anchor",
+     -147264
+    ],
+    "foe_count": [
+     "foe",
+     3092
+    ],
+    "foe": [
+     "foe",
+     3096
+    ],
+    "map": [
+     "anchor",
+     -142756
+    ],
+    "trainer_x": [
+     "static",
+     1943284
+    ],
+    "trainer_y": [
+     "static",
+     1943288
+    ],
+    "daycare_egg": [
+     "anchor",
+     -141316
+    ]
+   }
+  },
+  "soulsilver_us": {
+   "era": 4,
+   "decoder": "gen45",
+   "mon_len": 236,
+   "addrs": {
+    "anchor": 1917272,
+    "foe_anchor": [
+     "anchor",
+     26928
+    ],
+    "party_count": [
+     "anchor",
+     -147268
+    ],
+    "party": [
+     "anchor",
+     -147264
+    ],
+    "foe_count": [
+     "foe",
+     3092
+    ],
+    "foe": [
+     "foe",
+     3096
+    ],
+    "map": [
+     "anchor",
+     -142756
+    ],
+    "trainer_x": [
+     "static",
+     1943284
+    ],
+    "trainer_y": [
+     "static",
+     1943288
+    ],
+    "daycare_egg": [
+     "anchor",
+     -141316
+    ]
+   }
+  },
+  "black_us": {
+   "era": 5,
+   "decoder": "gen45",
+   "mon_len": 220,
+   "addrs": {
+    "party_count": [
+     "static",
+     2312624
+    ],
+    "party": [
+     "static",
+     2312628
+    ],
+    "foe_count": [
+     "static",
+     2534640
+    ],
+    "foe": [
+     "static",
+     2534644
+    ],
+    "map": [
+     "static",
+     2423052
+    ],
+    "trainer_x": [
+     "static",
+     2423056
+    ],
+    "trainer_y": [
+     "static",
+     2423060
+    ],
+    "daycare_egg": [
+     "static",
+     2345844
+    ],
+    "repel": [
+     "static",
+     2314533
+    ]
+   }
+  },
+  "white_us": {
+   "era": 5,
+   "decoder": "gen45",
+   "mon_len": 220,
+   "addrs": {
+    "party_count": [
+     "static",
+     2312656
+    ],
+    "party": [
+     "static",
+     2312660
+    ],
+    "foe_count": [
+     "static",
+     2534672
+    ],
+    "foe": [
+     "static",
+     2534676
+    ],
+    "map": [
+     "static",
+     2423084
+    ],
+    "trainer_x": [
+     "static",
+     2423088
+    ],
+    "trainer_y": [
+     "static",
+     2423092
+    ],
+    "daycare_egg": [
+     "static",
+     2345876
+    ],
+    "repel": [
+     "static",
+     2314565
+    ]
+   }
+  },
+  "black2_us": {
+   "era": 5,
+   "decoder": "gen45",
+   "mon_len": 220,
+   "addrs": {
+    "party_count": [
+     "static",
+     2221032
+    ],
+    "party": [
+     "static",
+     2221036
+    ],
+    "foe_count": [
+     "static",
+     2461072
+    ],
+    "foe": [
+     "static",
+     2461076
+    ],
+    "map": [
+     "static",
+     2339908
+    ],
+    "trainer_x": [
+     "static",
+     2339912
+    ],
+    "trainer_y": [
+     "static",
+     2339916
+    ],
+    "daycare_egg": [
+     "static",
+     2253996
+    ],
+    "repel": [
+     "static",
+     2222941
+    ]
+   }
+  },
+  "white2_us": {
+   "era": 5,
+   "decoder": "gen45",
+   "mon_len": 220,
+   "addrs": {
+    "party_count": [
+     "static",
+     2221096
+    ],
+    "party": [
+     "static",
+     2221100
+    ],
+    "foe_count": [
+     "static",
+     2461136
+    ],
+    "foe": [
+     "static",
+     2461140
+    ],
+    "map": [
+     "static",
+     2339972
+    ],
+    "trainer_x": [
+     "static",
+     2339976
+    ],
+    "trainer_y": [
+     "static",
+     2339980
+    ],
+    "daycare_egg": [
+     "static",
+     2254060
+    ],
+    "repel": [
+     "static",
+     2223005
+    ]
+   }
+  },
+  "ruby_us": {
+   "era": 3,
+   "decoder": "gen3",
+   "monspec": {
+    "size": 100,
+    "data_off": 32,
+    "checksum": 28,
+    "g3_orders": [
+     "GAEM",
+     "GAME",
+     "GEAM",
+     "GEMA",
+     "GMAE",
+     "GMEA",
+     "AGEM",
+     "AGME",
+     "AEGM",
+     "AEMG",
+     "AMGE",
+     "AMEG",
+     "EGAM",
+     "EGMA",
+     "EAGM",
+     "EAMG",
+     "EMGA",
+     "EMAG",
+     "MGAE",
+     "MGEA",
+     "MAGE",
+     "MAEG",
+     "MEGA",
+     "MEAG"
+    ],
+    "party_fields": {
+     "status": 80,
+     "level": 84,
+     "hp": 86,
+     "max_hp": 88
+    }
+   },
+   "addrs": {
+    "party_count": 50348880,
+    "party_mons": 50348896,
+    "enemy_party": 50349504,
+    "battle_flags": 33700344,
+    "saveblock1": 33707828,
+    "saveblock2": 33705636
+   },
+   "sb_offsets": {
+    "coords": 0,
+    "map": 4,
+    "money": 1168,
+    "coins": 1172,
+    "flags_base": 4640,
+    "vars_base": 4928,
+    "player_name": 0,
+    "trainer_id": 10,
+    "playtime_h": 14,
+    "dex_owned": 40,
+    "dex_seen": 92,
+    "dex_flag_bytes": 52,
+    "repel": 4994
+   },
+   "badge_bits": [
+    [
+     4896,
+     7
+    ],
+    [
+     4897,
+     0
+    ],
+    [
+     4897,
+     1
+    ],
+    [
+     4897,
+     2
+    ],
+    [
+     4897,
+     3
+    ],
+    [
+     4897,
+     4
+    ],
+    [
+     4897,
+     5
+    ],
+    [
+     4897,
+     6
+    ]
+   ],
+   "gba_code": ""
+  },
+  "sapphire_us": {
+   "era": 3,
+   "decoder": "gen3",
+   "monspec": {
+    "size": 100,
+    "data_off": 32,
+    "checksum": 28,
+    "g3_orders": [
+     "GAEM",
+     "GAME",
+     "GEAM",
+     "GEMA",
+     "GMAE",
+     "GMEA",
+     "AGEM",
+     "AGME",
+     "AEGM",
+     "AEMG",
+     "AMGE",
+     "AMEG",
+     "EGAM",
+     "EGMA",
+     "EAGM",
+     "EAMG",
+     "EMGA",
+     "EMAG",
+     "MGAE",
+     "MGEA",
+     "MAGE",
+     "MAEG",
+     "MEGA",
+     "MEAG"
+    ],
+    "party_fields": {
+     "status": 80,
+     "level": 84,
+     "hp": 86,
+     "max_hp": 88
+    }
+   },
+   "addrs": {
+    "party_count": 50348880,
+    "party_mons": 50348896,
+    "enemy_party": 50349504,
+    "battle_flags": 33700344,
+    "saveblock1": 33707828,
+    "saveblock2": 33705636
+   },
+   "sb_offsets": {
+    "coords": 0,
+    "map": 4,
+    "money": 1168,
+    "coins": 1172,
+    "flags_base": 4640,
+    "vars_base": 4928,
+    "player_name": 0,
+    "trainer_id": 10,
+    "playtime_h": 14,
+    "dex_owned": 40,
+    "dex_seen": 92,
+    "dex_flag_bytes": 52,
+    "repel": 4994
+   },
+   "badge_bits": [
+    [
+     4896,
+     7
+    ],
+    [
+     4897,
+     0
+    ],
+    [
+     4897,
+     1
+    ],
+    [
+     4897,
+     2
+    ],
+    [
+     4897,
+     3
+    ],
+    [
+     4897,
+     4
+    ],
+    [
+     4897,
+     5
+    ],
+    [
+     4897,
+     6
+    ]
+   ],
+   "gba_code": ""
+  },
+  "firered_us": {
+   "era": 3,
+   "decoder": "gen3",
+   "monspec": {
+    "size": 100,
+    "data_off": 32,
+    "checksum": 28,
+    "g3_orders": [
+     "GAEM",
+     "GAME",
+     "GEAM",
+     "GEMA",
+     "GMAE",
+     "GMEA",
+     "AGEM",
+     "AGME",
+     "AEGM",
+     "AEMG",
+     "AMGE",
+     "AMEG",
+     "EGAM",
+     "EGMA",
+     "EAGM",
+     "EAMG",
+     "EMGA",
+     "EMAG",
+     "MGAE",
+     "MGEA",
+     "MAGE",
+     "MAEG",
+     "MEGA",
+     "MEAG"
+    ],
+    "party_fields": {
+     "status": 80,
+     "level": 84,
+     "hp": 86,
+     "max_hp": 88
+    }
+   },
+   "addrs": {
+    "party_count": 33701929,
+    "party_mons": 33702532,
+    "enemy_party": 33701932,
+    "battle_flags": 33696588,
+    "saveblock1_ptr": 50352136,
+    "saveblock2_ptr": 50352140,
+    "main_cb2": 50344180,
+    "battle_cb2": 134287636,
+    "battler_party_indexes": 33700814,
+    "tile_enc": {
+     "map_header": 33779196,
+     "backup_layout": 50352192,
+     "primary_count": 640,
+     "enc_shift": 24,
+     "enc_mask": 7
+    },
+    "map_names": {
+     "header": 33779196,
+     "secid_off": 20,
+     "table": 138353948,
+     "base": 88,
+     "count": 109
+    },
+    "ow_sprites": {
+     "gfx_ptrs": 138018336,
+     "palettes": 138039752
+    }
+   },
+   "sb_offsets": {
+    "coords": 0,
+    "map": 4,
+    "money": 656,
+    "money_key": 3872,
+    "coins": 660,
+    "flags_base": 3808,
+    "vars_base": 4096,
+    "player_name": 0,
+    "trainer_id": 10,
+    "playtime_h": 14,
+    "dex_owned": 40,
+    "dex_seen": 92,
+    "dex_flag_bytes": 52,
+    "repel": 4160
+   },
+   "badge_bits": [
+    [
+     4068,
+     0
+    ],
+    [
+     4068,
+     1
+    ],
+    [
+     4068,
+     2
+    ],
+    [
+     4068,
+     3
+    ],
+    [
+     4068,
+     4
+    ],
+    [
+     4068,
+     5
+    ],
+    [
+     4068,
+     6
+    ],
+    [
+     4068,
+     7
+    ]
+   ],
+   "touch": {
+    "windows": 33686708,
+    "bg0_y": 33696118,
+    "battle_comm": 33701506,
+    "action_cursor": 33701880,
+    "move_cursor": 33701884,
+    "battler_in_menu": 33701892,
+    "controller_funcs": 50352096,
+    "num_moves": 50352120,
+    "active_battler": 33700804,
+    "text_printers": 33685556,
+    "h_choose_action": 134407244,
+    "h_choose_move": 134408740,
+    "win_action_menu": 2,
+    "win_move_slots": [
+     3,
+     4,
+     5,
+     6
+    ],
+    "win_msg": 0,
+    "printer": {
+     "count": 32,
+     "stride": 36,
+     "active_off": 27,
+     "state_off": 28,
+     "wait_states": [
+      1,
+      2,
+      3
+     ]
+    },
+    "start_menu": {
+     "start_win": 33795040,
+     "start_cursor": 33779956,
+     "start_order": 33779958,
+     "start_num": 33779957,
+     "start_cb": 33779952,
+     "start_cb_input": 134673044
+    },
+    "menu": {
+     "base": 33795556,
+     "yesno_win": 33795571,
+     "off": {
+      "cursor_off": 2,
+      "min_off": 3,
+      "max_off": 4,
+      "windowid_off": 5,
+      "columns_off": 9,
+      "rows_off": 10
+     }
+    }
+   },
+   "gba_code": ""
+  },
+  "leafgreen_us": {
+   "era": 3,
+   "decoder": "gen3",
+   "monspec": {
+    "size": 100,
+    "data_off": 32,
+    "checksum": 28,
+    "g3_orders": [
+     "GAEM",
+     "GAME",
+     "GEAM",
+     "GEMA",
+     "GMAE",
+     "GMEA",
+     "AGEM",
+     "AGME",
+     "AEGM",
+     "AEMG",
+     "AMGE",
+     "AMEG",
+     "EGAM",
+     "EGMA",
+     "EAGM",
+     "EAMG",
+     "EMGA",
+     "EMAG",
+     "MGAE",
+     "MGEA",
+     "MAGE",
+     "MAEG",
+     "MEGA",
+     "MEAG"
+    ],
+    "party_fields": {
+     "status": 80,
+     "level": 84,
+     "hp": 86,
+     "max_hp": 88
+    }
+   },
+   "addrs": {
+    "party_count": 33701929,
+    "party_mons": 33702532,
+    "enemy_party": 33701932,
+    "battle_flags": 33696588,
+    "saveblock1_ptr": 50352136,
+    "saveblock2_ptr": 50352140,
+    "main_cb2": 50344180,
+    "battle_cb2": 134287636,
+    "battler_party_indexes": 33700814,
+    "tile_enc": {
+     "map_header": 33779196,
+     "backup_layout": 50352192,
+     "primary_count": 640,
+     "enc_shift": 24,
+     "enc_mask": 7
+    },
+    "map_names": {
+     "header": 33779196,
+     "secid_off": 20,
+     "table": 138353948,
+     "base": 88,
+     "count": 109
+    },
+    "ow_sprites": {
+     "gfx_ptrs": 138018336,
+     "palettes": 138039752
+    }
+   },
+   "sb_offsets": {
+    "coords": 0,
+    "map": 4,
+    "money": 656,
+    "money_key": 3872,
+    "coins": 660,
+    "flags_base": 3808,
+    "vars_base": 4096,
+    "player_name": 0,
+    "trainer_id": 10,
+    "playtime_h": 14,
+    "dex_owned": 40,
+    "dex_seen": 92,
+    "dex_flag_bytes": 52,
+    "repel": 4160
+   },
+   "badge_bits": [
+    [
+     4068,
+     0
+    ],
+    [
+     4068,
+     1
+    ],
+    [
+     4068,
+     2
+    ],
+    [
+     4068,
+     3
+    ],
+    [
+     4068,
+     4
+    ],
+    [
+     4068,
+     5
+    ],
+    [
+     4068,
+     6
+    ],
+    [
+     4068,
+     7
+    ]
+   ],
+   "touch": {
+    "windows": 33686708,
+    "bg0_y": 33696118,
+    "battle_comm": 33701506,
+    "action_cursor": 33701880,
+    "move_cursor": 33701884,
+    "battler_in_menu": 33701892,
+    "controller_funcs": 50352096,
+    "num_moves": 50352120,
+    "active_battler": 33700804,
+    "text_printers": 33685556,
+    "h_choose_action": 134407244,
+    "h_choose_move": 134408740,
+    "win_action_menu": 2,
+    "win_move_slots": [
+     3,
+     4,
+     5,
+     6
+    ],
+    "win_msg": 0,
+    "printer": {
+     "count": 32,
+     "stride": 36,
+     "active_off": 27,
+     "state_off": 28,
+     "wait_states": [
+      1,
+      2,
+      3
+     ]
+    },
+    "start_menu": {
+     "start_win": 33795040,
+     "start_cursor": 33779956,
+     "start_order": 33779958,
+     "start_num": 33779957,
+     "start_cb": 33779952,
+     "start_cb_input": 134673044
+    },
+    "menu": {
+     "base": 33795556,
+     "yesno_win": 33795571,
+     "off": {
+      "cursor_off": 2,
+      "min_off": 3,
+      "max_off": 4,
+      "windowid_off": 5,
+      "columns_off": 9,
+      "rows_off": 10
+     }
+    }
+   },
+   "gba_code": ""
+  }
+ },
+ "ra_crc32": {},
+ "ra_name": [
+  [
+   "pokemon - red",
+   "red_blue_us"
+  ],
+  [
+   "pokemon - blue",
+   "red_blue_us"
+  ],
+  [
+   "pokemon - yellow",
+   "yellow_us"
+  ],
+  [
+   "pokemon - gold",
+   "gold_silver_us"
+  ],
+  [
+   "pokemon - silver",
+   "gold_silver_us"
+  ],
+  [
+   "pokemon - crystal",
+   "crystal_us"
+  ],
+  [
+   "pokemon - ruby",
+   "ruby_sapphire_us"
+  ],
+  [
+   "pokemon - sapphire",
+   "ruby_sapphire_us"
+  ],
+  [
+   "pokemon - emerald",
+   "emerald_us"
+  ],
+  [
+   "pokemon - firered",
+   "firered_leafgreen_us"
+  ],
+  [
+   "pokemon - leafgreen",
+   "firered_leafgreen_us"
+  ]
+ ],
+ "ds_gamecode": {
+  "ADAE": "diamond_us",
+  "APAE": "pearl_us",
+  "CPUE": "platinum_us",
+  "IPKE": "heartgold_us",
+  "IPGE": "soulsilver_us",
+  "IRBO": "black_us",
+  "IRAO": "white_us",
+  "IREO": "black2_us",
+  "IRDO": "white2_us"
+ },
+ "ds_name": [
+  [
+   "diamond",
+   "diamond_us"
+  ],
+  [
+   "pearl",
+   "pearl_us"
+  ],
+  [
+   "platinum",
+   "platinum_us"
+  ],
+  [
+   "heartgold",
+   "heartgold_us"
+  ],
+  [
+   "soulsilver",
+   "soulsilver_us"
+  ],
+  [
+   "black 2",
+   "black2_us"
+  ],
+  [
+   "white 2",
+   "white2_us"
+  ],
+  [
+   "black",
+   "black_us"
+  ],
+  [
+   "white",
+   "white_us"
+  ]
+ ]
+}

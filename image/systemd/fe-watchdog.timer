@@ -1,0 +1,11 @@
+[Unit]
+Description=RG DS lowerdeck frontend health watchdog timer
+
+[Timer]
+OnBootSec=60
+OnUnitActiveSec=30
+AccuracySec=5s
+Unit=fe-watchdog.service
+
+[Install]
+WantedBy=timers.target

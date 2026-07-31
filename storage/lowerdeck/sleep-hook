@@ -1,0 +1,237 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0
+# Copyright (C) 2022-24 JELOS (https://github.com/JustEnoughLinuxOS)
+# Copyright (C) 2024-present ROCKNIX (https://github.com/ROCKNIX)
+
+. /etc/profile
+
+if [ -e "/sys/firmware/devicetree/base/model" ]; then
+  QUIRK_DEVICE=$(tr -d '\0' </sys/firmware/devicetree/base/model 2>/dev/null)
+fi
+QUIRK_DEVICE="$(echo ${QUIRK_DEVICE} | sed -e "s#[/]#-#g")"
+
+EVENTLOG="/var/log/sleep.log"
+
+headphones() {
+  if [ "${DEVICE_FAKE_JACKSENSE}" == "true" ]; then
+    log $0 "Headphone sense: ${1}"
+    systemctl ${1} headphones >${EVENTLOG} 2>&1
+  fi
+}
+
+inputsense() {
+  log $0 "Input sense: ${1}"
+  systemctl ${1} input >${EVENTLOG} 2>&1
+}
+
+powerstate() {
+  log $0 "Power state: ${1}"
+  systemctl ${1} powerstate >${EVENTLOG} 2>&1
+}
+
+bluetooth() {
+  if [ "$(get_setting controllers.bluetooth.enabled)" == "1" ]; then
+    log $0 "Bluetooth: ${1}"
+    systemctl ${1} bluetooth >${EVENTLOG} 2>&1
+  fi
+}
+
+modules() {
+  log $0 "Modules: ${1}"
+  case ${1} in
+    stop)
+      if [ -e "/usr/config/modules.bad" ]; then
+        for module in $(cat /usr/config/modules.bad); do
+          EXISTS=$(lsmod | grep ${module})
+          if [ $? = 0 ]; then
+            echo ${module} >>/tmp/modules.load
+            modprobe -r ${module} >${EVENTLOG} 2>&1
+          fi
+        done
+      fi
+      ;;
+    start)
+      if [ -e "/tmp/modules.load" ]; then
+        for module in $(cat /tmp/modules.load); do
+          MODCNT=0
+          MODATTEMPTS=10
+          while true; do
+            if (( "${MODCNT}" < "${MODATTEMPTS}" )); then
+              modprobe ${module%% *} >${EVENTLOG} 2>&1
+              if [ $? = 0 ]; then
+                break
+              fi
+            else
+              break
+            fi
+            MODCNT=$((${MODCNT} + 1))
+            sleep .5
+          done
+        done
+        rm -f /tmp/modules.load
+      fi
+      ;;
+  esac
+}
+
+quirks() {
+  for QUIRK in /usr/lib/autostart/quirks/platforms/"${HW_DEVICE}"/sleep.d/${1}/* \
+               /usr/lib/autostart/quirks/devices/"${QUIRK_DEVICE}"/sleep.d/${1}/*; do
+    "${QUIRK}" >${EVENTLOG} 2>&1 || log $0 "quirk ${QUIRK##*/} exited nonzero (non-fatal)"
+  done
+}
+
+case $1 in
+  pre)
+    # FIRST: freeze glowd's hands (2026-07-12). glowd keeps ticking at 10Hz until the
+    # kernel freezer (which runs AFTER all hooks), so its charging-breath repaint was
+    # overwriting the parked ember below -- suspend then froze the LED at a random
+    # breath phase (trough = "charging but dark", caught on the first lid-open
+    # idle-suspend). The flag makes glowd paint goodnight ONCE and go hands-off
+    # (pulse overlays still allowed); post clears it.
+    touch /run/glowd.sleep
+
+    if [ "$(get_setting wifi.enabled)" == "1" ]; then
+      log $0 "Disabling WIFI."
+      nohup wifictl disable >${EVENTLOG} 2>&1
+    fi
+
+    headphones stop
+    inputsense stop
+    bluetooth stop
+    powerstate stop
+    modules stop
+    quirks pre
+
+    # closed-lid etiquette (2026-07-11): go to sleep MUTED so a charger blip-wake
+    # (PMIC treats plug/unplug as a wake button) thaws silent -- the codec holds the
+    # muted level through resume, so BGM can't leak through the shell during the 2s
+    # awake window. post below (lid open) or pwrkeyd's lid-open handler restores.
+    # Save the pre-mute level first; skip the save when already etiquette-muted (0)
+    # so back-to-back blip cycles don't clobber the real level.
+    # (head -1: -o emits BOTH the playback and capture '%' matches on the line)
+    CUR_MASTER=$(amixer -c 0 -M sget Master 2>/dev/null | grep -om1 '[0-9]*%' | head -1 | tr -d '%')
+    if [ -n "${CUR_MASTER}" ] && [ "${CUR_MASTER}" -gt 0 ]; then
+      echo "${CUR_MASTER}" > /run/master.premute
+    fi
+    amixer -c 0 -M set Master 0% >${EVENTLOG} 2>&1
+
+    # recharge blips (2026-07-12) + deep park (2026-07-13): ONE RTC alarm, armed by
+    # charge state on every sleep entry. Charger plug/unplug is a PMIC wake that re-runs
+    # these hooks, so the alarm always reflects the CURRENT state:
+    #   CHARGING       -> blip: wake every blip_min ("Charging light check-in") to re-park
+    #                     the ember; self-terminates at Full/unplug.
+    #   ON BATTERY     -> park: wake once park_hr hours out ("Power off after asleep");
+    #                     the post-side grace check below powers the device OFF if it is
+    #                     still presenting-as-asleep (untouched) -> ~0 drain from then on.
+    #   PLUGGED + FULL -> nothing armed (wall power, ember dark, sleep forever).
+    # echo 0 first: writing over an armed alarm is EBUSY. Non-numeric/unset fall back to
+    # blip=15 / park=24; 0 disables each. /storage/lowerdeck/park_test_sec (seconds)
+    # overrides the park interval for fast e2e tests -- remove it after testing.
+    echo 0 > /sys/class/rtc/rtc0/wakealarm 2>/dev/null
+    rm -f /run/park.target
+    BLIP_MIN="$(get_setting system.idle.blip_min)"
+    case "${BLIP_MIN}" in ''|*[!0-9]*) BLIP_MIN=15 ;; esac
+    PARK_HR="$(get_setting system.idle.park_hr)"
+    case "${PARK_HR}" in ''|*[!0-9]*) PARK_HR=24 ;; esac
+    CHG_ONLINE="$(cat /sys/class/power_supply/charger/online 2>/dev/null)"
+    if [ "${CHG_ONLINE}" = "1" ] \
+       && [ "$(cat /sys/class/power_supply/battery/status 2>/dev/null)" = "Charging" ]; then
+      if [ "${BLIP_MIN}" -gt 0 ]; then
+        echo "+$((BLIP_MIN * 60))" > /sys/class/rtc/rtc0/wakealarm 2>/dev/null
+        log $0 "Recharge blip armed (+$((BLIP_MIN * 60))s, still charging)."
+      fi
+    elif [ "${CHG_ONLINE}" != "1" ] && [ "${PARK_HR}" -gt 0 ]; then
+      PARK_SEC=$((PARK_HR * 3600))
+      if [ -f /storage/lowerdeck/park_test_sec ]; then
+        PARK_SEC="$(cat /storage/lowerdeck/park_test_sec)"
+      fi
+      echo "+${PARK_SEC}" > /sys/class/rtc/rtc0/wakealarm 2>/dev/null
+      echo "$(( $(date +%s) + PARK_SEC ))" > /run/park.target
+      log $0 "Deep park armed (+${PARK_SEC}s on battery)."
+    fi
+
+    touch /run/.last_sleep_time
+    ;;
+  post)
+    # /run/glowd.sleep is NOT cleared here (2026-07-12): it persists across resume so
+    # unattended wakes (recharge blip, charger events) keep presenting as asleep --
+    # dark LEDs, dark screens, muted audio. pwrkeyd._present_awake clears it on the
+    # first real human input (wake press / lid open / any button or touch).
+    : # ledcontrol neutered - glowd owns the LEDs (059-power-magic)
+    modules start
+    powerstate start
+    headphones start
+    inputsense start
+    bluetooth start
+
+    if [ "$(get_setting wifi.enabled)" == "1" ]; then
+      log $0 "Enabling WIFI."
+      nohup wifictl enable >${EVENTLOG} 2>&1
+    fi
+
+    # closed-lid etiquette (2026-07-11): only un-mute when the hinge is actually open.
+    # A charger blip-wake with the lid shut stays at Master 0% for its whole 2s life;
+    # lid-open during the blip is covered by pwrkeyd (which also wins the race where
+    # this hook reads lid.state before pwrkeyd has processed the open event).
+    # NOTE: DEVICE_AUDIO_MIXER is EMPTY on this device (the stock restore line was a
+    # silent no-op); loudness lives at the PipeWire stream layer, hardware Master is
+    # pinned at 100 -- so restore targets Master with the saved pre-mute level.
+    if [ "$(cat /run/lid.state 2>/dev/null)" = "closed" ]; then
+      log $0 "Lid closed - keeping Master muted (closed-lid etiquette)."
+    elif [ -e /run/glowd.sleep ]; then
+      # presenting as asleep (unattended wake): stay silent; pwrkeyd restores the
+      # volume together with screens/LEDs when a real human input lands
+      log $0 "Presenting as asleep - keeping Master muted."
+    else
+      PREMUTE=$(cat /run/master.premute 2>/dev/null)
+      log $0 "Restoring Master to ${PREMUTE:-100}%."
+      amixer -c 0 -M set Master "${PREMUTE:-100}%" >${EVENTLOG} 2>&1
+    fi
+
+    BRIGHTNESS=$(get_setting display.brightness)
+    log $0 "Restoring brightness}."
+    brightness set ${BRIGHTNESS} >${EVENTLOG} 2>&1
+
+    BRIGHTNESS_2=$(get_setting display.brightness2)
+    if [ -n "${BRIGHTNESS_2}" ]; then
+        log $0 "Restoring brightness for display 2 to ${BRIGHTNESS_2}."
+        brightness set 2 ${BRIGHTNESS_2} >${EVENTLOG} 2>&1
+    fi
+
+    # deep park decision (2026-07-13): if this resume reached the park target, decide
+    # AFTER a 60s grace, not here -- at post time a human power-press wake at hour 25
+    # looks identical to the RTC park alarm. The grace disambiguates: any real human
+    # input makes pwrkeyd clear /run/glowd.sleep within ~1s, which aborts the park; a
+    # truly unattended wake keeps the flag held and powers off through suspend_magic
+    # (save-state insurance + ES-metadata shutdown, systemctl fallback). Charger check
+    # at fire time: plugged = wall power, never park (blips own that regime). SSH does
+    # NOT clear the flag (not an input event), so remote observation can't abort a test.
+    # 60s grace deliberately beats the catalog's 90s unattended re-suspend guard.
+    if [ -f /run/park.target ] && [ "$(date +%s)" -ge "$(( $(cat /run/park.target) - 120 ))" ]; then
+      rm -f /run/park.target
+      log $0 "Deep park target reached - 60s grace, then power off if untouched."
+      # systemd-run, NOT setsid/&: hook children live in systemd-sleep's cgroup and are
+      # REAPED when the hook unit finishes (setsid detaches the session, not the cgroup --
+      # verified live 2026-07-13: the grace subshell silently died, no poweroff). The
+      # transient unit survives on its own.
+      systemd-run --collect --unit "park-decision-$(date +%s)" /bin/bash -c '
+        . /etc/profile >/dev/null 2>&1
+        sleep 60
+        [ -e /run/glowd.sleep ] || exit 0
+        [ "$(cat /sys/class/power_supply/charger/online 2>/dev/null)" = "1" ] && exit 0
+        log park-decision "Deep park: untouched past target on battery -> quiet poweroff."
+        python3 /storage/lowerdeck/suspend_magic.py park || systemctl poweroff
+      ' >/dev/null 2>&1
+    fi
+
+    quirks post
+    ;;
+esac
+
+# A quirk or cosmetic failure must never fail the whole sleep unit: systemd treats a
+# nonzero hook exit as a suspend failure (suspend.target dependency-fails -> half-sleep
+# states that wedged the bottom panel 2026-07-16). 99-drastic-cont exits 2 whenever
+# DraStic is not running; the loop above swallows quirk statuses, and this hard exit 0
+# makes the contract explicit.
+exit 0

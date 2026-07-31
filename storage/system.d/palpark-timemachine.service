@@ -1,0 +1,7 @@
+[Unit]
+Description=PalPark Time Machine - ring-archive Pokemon saves
+
+[Service]
+Type=oneshot
+ExecStart=/storage/palpark-cli timemachine
+Nice=10

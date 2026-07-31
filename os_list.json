@@ -1,0 +1,23 @@
+{
+  "imager": {
+    "devices": [
+      {
+        "name": "Anbernic RG DS",
+        "tags": ["rgds"],
+        "icon": "https://downloads.rgos.example/icons/rgds-device-40x40.png",
+        "description": "Dual-screen RK3566 handheld",
+        "matching_type": "inclusive",
+        "contains": ["RG DS"]
+      }
+    ]
+  },
+  "os_list": [
+    {
+      "name": "RGOS",
+      "description": "Dual-screen firmware for the Anbernic RG DS",
+      "icon": "https://downloads.rgos.example/icons/rgos-40x40.png",
+      "website": "https://rgos.example",
+      "subitems_url": "https://downloads.rgos.example/rgos-channels.json"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "loud",
+  "author": "lowerdeck",
+  "version": 1,
+  "comment": "The full-color channel grid, floods and all. Stock palette, zero mute.",
+  "params": {
+    "channel.mute": 0.0,
+    "flood.mute": 0.0
+  }
+}

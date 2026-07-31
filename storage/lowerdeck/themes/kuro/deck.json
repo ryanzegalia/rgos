@@ -1,0 +1,83 @@
+{
+  "name": "kuro",
+  "author": "lowerdeck",
+  "version": 1,
+  "comment": "AMOLED true black. Stock cyan accent on nothing at all.",
+  "palette": {
+    "bg.edge": [
+      0,
+      0,
+      0
+    ],
+    "bg.base": [
+      5,
+      5,
+      7
+    ],
+    "bg.center": [
+      12,
+      12,
+      16
+    ],
+    "header.bg": [
+      10,
+      10,
+      13
+    ],
+    "ink.bg": [
+      0,
+      0,
+      0
+    ],
+    "ink.bar": [
+      0,
+      0,
+      0
+    ],
+    "ink.scrim": [
+      0,
+      0,
+      0
+    ],
+    "surface": [
+      22,
+      22,
+      28
+    ],
+    "surface.dim": [
+      14,
+      14,
+      18
+    ],
+    "surface.ink": [
+      30,
+      30,
+      38
+    ],
+    "surface.ink.dim": [
+      18,
+      18,
+      24
+    ],
+    "ink0": [
+      235,
+      235,
+      240
+    ],
+    "ink1": [
+      150,
+      150,
+      160
+    ],
+    "ink2": [
+      120,
+      118,
+      132
+    ],
+    "ink.inv": [
+      10,
+      10,
+      14
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+#!/bin/sh
+# ledcontrol-stub -- bind-mounted over /usr/bin/ledcontrol by 059-power-magic.sh.
+#
+# glowd owns the LEDs on this device. The stock ledcontrol path kept fighting it:
+# powerstate calls `ledcontrol discharging` EVERY 2 SECONDS while battery >97%, and the
+# quirk's brightness() begins with led_off -- zeroing all three channels before re-lighting
+# green. Net effect: the amber charge glow blinked off every 2s (seen live 2026-07-10),
+# and green micro-flickered, forever. The resume hook and boot path call in here too, so
+# stubbing this ONE choke point silences every stock writer at once.
+#
+# Read-only queries still answer. Known cost: the input_sense FN+B "ledcontrol poweroff"
+# hotkey becomes a no-op (LED kill switch) -- reroute through glowd's FIFO if ever missed.
+case "$1" in
+  list)
+cat <<EOF
+default
+off
+green
+red
+amber
+EOF
+  ;;
+  *) : ;;
+esac
+exit 0

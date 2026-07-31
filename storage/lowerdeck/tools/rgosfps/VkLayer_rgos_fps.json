@@ -1,0 +1,14 @@
+{
+    "file_format_version": "1.2.0",
+    "layer": {
+        "name": "VK_LAYER_rgos_fps",
+        "type": "GLOBAL",
+        "library_path": "/storage/lowerdeck/tools/rgosfps/libVkLayer_rgos_fps.so",
+        "api_version": "1.2.207",
+        "implementation_version": "1",
+        "description": "RGOS FPS counter -- counts vkQueuePresentKHR, writes /tmp/azahar_fps",
+        "functions": {
+            "vkNegotiateLoaderLayerInterfaceVersion": "vkNegotiateLoaderLayerInterfaceVersion"
+        }
+    }
+}

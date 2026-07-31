@@ -1,0 +1,19 @@
+logLevel: info
+logDestinations: [stdout]
+api: yes
+apiAddress: 127.0.0.1:9997
+rtsp: yes
+rtspTransports: [tcp]
+rtspAddress: :8554
+rtmp: no
+hls: no
+srt: no
+webrtc: yes
+webrtcAddress: :8889
+webrtcLocalUDPAddress: :8189
+webrtcAdditionalHosts: [__RGDS_LAN_IP__]   # provision fills this from local.config (the device LAN IP)
+paths:
+  top:
+    source: publisher
+  bottom:
+    source: publisher

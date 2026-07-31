@@ -1,0 +1,34 @@
+{
+  "os_list": [
+    {
+      "name": "RGOS Stable",
+      "description": "PLACEHOLDER - latest stable RGOS (no public image yet; fill in url + hashes + sizes at release, see docs/distribution.md)",
+      "icon": "https://downloads.rgos.example/icons/rgos-40x40.png",
+      "website": "https://rgos.example",
+      "url": "https://downloads.rgos.example/rgos-stable.img.xz",
+      "release_date": "2026-06-13",
+      "extract_size": 0,
+      "extract_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "image_download_size": 0,
+      "image_download_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "devices": ["rgds"],
+      "architecture": "armv8",
+      "init_format": "none"
+    },
+    {
+      "name": "RGOS Nightly",
+      "description": "PLACEHOLDER - latest nightly RGOS (no public image yet; fill in url + hashes + sizes at release, see docs/distribution.md)",
+      "icon": "https://downloads.rgos.example/icons/rgos-nightly-40x40.png",
+      "website": "https://rgos.example",
+      "url": "https://downloads.rgos.example/rgos-nightly.img.xz",
+      "release_date": "2026-06-13",
+      "extract_size": 0,
+      "extract_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "image_download_size": 0,
+      "image_download_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "devices": ["rgds"],
+      "architecture": "armv8",
+      "init_format": "none"
+    }
+  ]
+}

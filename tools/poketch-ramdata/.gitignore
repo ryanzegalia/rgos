@@ -1,0 +1,2 @@
+# pret symbols-branch build artifacts -- refetch, never track (see poketch_sym_touch.py)
+*.sym

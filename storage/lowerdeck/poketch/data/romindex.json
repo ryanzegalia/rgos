@@ -1,0 +1,376 @@
+{
+ "roms": {
+  "4f6e5580": {
+   "profile": "black_us",
+   "label": "Pokemon - Black Version (USA, Europe) (NDSi Enhanced)",
+   "status": "vanilla-alt",
+   "sha1": "26ad0b9967aa279c4a266ee69f52b9b2332399a5",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON B",
+    "code": "IRBO"
+   },
+   "file": "Pokemon - Black Version (USA, Europe) (NDSi Enhanced).zip"
+  },
+  "d4427fd1": {
+   "profile": "black2_us",
+   "label": "Pokemon - Black Version 2 (USA, Europe) (NDSi Enhanced)",
+   "status": "vanilla-alt",
+   "sha1": "e51e6dfb8678a3d19dcd2a10691b96a569ca0abb",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON B2",
+    "code": "IREO"
+   },
+   "file": "Pokemon - Black Version 2 (USA, Europe) (NDSi Enhanced).zip"
+  },
+  "84427823": {
+   "profile": "diamond_us",
+   "label": "Pokemon - Diamond Version (USA) (Rev 5)",
+   "status": "vanilla-alt",
+   "sha1": "a46233d8b79a69ea87aa295a0efad5237d02841e",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON D",
+    "code": "ADAE"
+   },
+   "file": "Pokemon - Diamond Version (USA) (Rev 5).zip"
+  },
+  "c180a0e9": {
+   "profile": "heartgold_us",
+   "label": "Pokemon - HeartGold Version (USA)",
+   "status": "vanilla-alt",
+   "sha1": "4fcded0e2713dc03929845de631d0932ea2b5a37",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON HG",
+    "code": "IPKE"
+   },
+   "file": "Pokemon - HeartGold Version (USA).zip"
+  },
+  "ffd28f00": {
+   "profile": "heartgold_us",
+   "label": "Pokemon - HeartGold Version [b] (US)",
+   "status": "vanilla-alt",
+   "sha1": "30793e274fb4c7ba070ae226edbdfe355504b1f5",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON HG",
+    "code": "IPKE"
+   },
+   "file": "Pokemon - HeartGold Version [b] (US).zip"
+  },
+  "e2d87ebf": {
+   "profile": "pearl_us",
+   "label": "Pokemon - Pearl Version (USA) (Rev 5)",
+   "status": "vanilla-alt",
+   "sha1": "99083bf15ec7c6b81b4ba241ee10abd9e80999ac",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON P",
+    "code": "APAE"
+   },
+   "file": "Pokemon - Pearl Version (USA) (Rev 5).zip"
+  },
+  "69d628e8": {
+   "profile": "platinum_us",
+   "label": "Pokemon - Platinum Version (USA) (Rev 1)",
+   "status": "vanilla-alt",
+   "sha1": "0862ec35b24de5c7e2dcb88c9eea0873110d755c",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON PL",
+    "code": "CPUE"
+   },
+   "file": "Pokemon - Platinum Version (USA) (Rev 1).zip"
+  },
+  "d8ea6090": {
+   "profile": "soulsilver_us",
+   "label": "Pokemon - SoulSilver Version (USA)",
+   "status": "vanilla-alt",
+   "sha1": "f8dc38ea20c17541a43b58c5e6d18c1732c7e582",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON SS",
+    "code": "IPGE"
+   },
+   "file": "Pokemon - SoulSilver Version (USA).nds"
+  },
+  "ebb387e7": {
+   "profile": "soulsilver_us",
+   "label": "Pokemon - SoulSilver Version [b] (US)",
+   "status": "vanilla-alt",
+   "sha1": "0959fe9e64dc749382460f1ccf90996f5ef4088d",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON SS",
+    "code": "IPGE"
+   },
+   "file": "Pokemon - SoulSilver Version [b] (US).zip"
+  },
+  "b552501c": {
+   "profile": "white_us",
+   "label": "Pokemon - White Version (USA, Europe) (NDSi Enhanced)",
+   "status": "vanilla-alt",
+   "sha1": "bc696a0dfb448c7b3a8a206f0f8214411a039208",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON W",
+    "code": "IRAO"
+   },
+   "file": "Pokemon - White Version (USA, Europe) (NDSi Enhanced).zip"
+  },
+  "777eb04f": {
+   "profile": "white2_us",
+   "label": "Pokemon - White Version 2 (USA, Europe) (NDSi Enhanced)",
+   "status": "vanilla-alt",
+   "sha1": "b5d7490be7b415b8f1e672a53e978a9cc667e56a",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON W2",
+    "code": "IRDO"
+   },
+   "file": "Pokemon - White Version 2 (USA, Europe) (NDSi Enhanced).zip"
+  },
+  "1f1c08fb": {
+   "profile": "emerald_us",
+   "label": "Pokemon - Emerald Version (USA, Europe)",
+   "status": "vanilla-alt",
+   "sha1": "f3ae088181bf583e55daf962a92bb46f4f1d07b7",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON EMER",
+    "code": "BPEE"
+   },
+   "file": "Pokemon - Emerald Version (USA, Europe).zip"
+  },
+  "84ee4776": {
+   "profile": "firered_us",
+   "label": "Pokemon - FireRed Version (USA, Europe) (Rev 1)",
+   "status": "vanilla-alt",
+   "sha1": "dd5945db9b930750cb39d00c84da8571feebf417",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON FIRE",
+    "code": "BPRE"
+   },
+   "file": "Pokemon - FireRed Version (USA, Europe) (Rev 1).zip"
+  },
+  "daffecec": {
+   "profile": "leafgreen_us",
+   "label": "Pokemon - LeafGreen Version (USA, Europe) (Rev 1)",
+   "status": "vanilla-alt",
+   "sha1": "7862c67bdecbe21d1d69ce082ce34327e1c6ed5e",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON LEAF",
+    "code": "BPGE"
+   },
+   "file": "Pokemon - LeafGreen Version (USA, Europe) (Rev 1).zip"
+  },
+  "aeac73e6": {
+   "profile": "ruby_us",
+   "label": "Pokemon - Ruby Version (USA, Europe) (Rev 2)",
+   "status": "vanilla-alt",
+   "sha1": "5b64eacf892920518db4ec664e62a086dd5f5bc8",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON RUBY",
+    "code": "AXVE"
+   },
+   "file": "Pokemon - Ruby Version (USA, Europe) (Rev 2).zip"
+  },
+  "9cc4410e": {
+   "profile": "sapphire_us",
+   "label": "Pokemon - Sapphire Version (USA, Europe) (Rev 2)",
+   "status": "vanilla-alt",
+   "sha1": "89b45fb172e6b55d51fc0e61989775187f6fe63c",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON SAPP",
+    "code": "AXPE"
+   },
+   "file": "Pokemon - Sapphire Version (USA, Europe) (Rev 2).zip"
+  },
+  "c19747d7": {
+   "profile": "emerald_us",
+   "label": "Pokemon Emerald Rogue EX v2.1 (Hack)",
+   "status": "hack",
+   "sha1": "3a76f2bf3d47e08425d3ed9257458c0f648f3cf9",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON EMER",
+    "code": "BPEE"
+   },
+   "file": "Pokemon Emerald Rogue EX v2.1 (Hack).gba"
+  },
+  "14465a33": {
+   "profile": "emerald_us",
+   "label": "Pokemon Emerald Seaglass (Hack)",
+   "status": "hack",
+   "sha1": "b9f4d332d30fc88c379f9e037f9eae3b2755ead4",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON EMER",
+    "code": "BPEE"
+   },
+   "file": "Pokemon Emerald Seaglass (Hack).gba"
+  },
+  "547d9fcc": {
+   "profile": "emerald_us",
+   "label": "Pokemon Inclement Emerald (Hack)",
+   "status": "hack",
+   "sha1": "1931df920c282762a0578199ab4568977fd72902",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON EMER",
+    "code": "BPEE"
+   },
+   "file": "Pokemon Inclement Emerald (Hack).gba"
+  },
+  "fba55dd8": {
+   "profile": "firered_us",
+   "label": "Pokemon Radical Red (Hack)",
+   "status": "hack",
+   "sha1": "964f951a0fdaf209e4ea1344883ef0d557bb3a80",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON FIRE",
+    "code": "BPRE"
+   },
+   "file": "Pokemon Radical Red (Hack).gba"
+  },
+  "0b5a9694": {
+   "profile": "emerald_us",
+   "label": "Pokemon Run and Bun (Hack)",
+   "status": "hack",
+   "sha1": "cceadcd453d36e120b9a4e01e71f4003cf463716",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON EMER",
+    "code": "BPEE"
+   },
+   "file": "Pokemon Run and Bun (Hack).gba"
+  },
+  "f85ea330": {
+   "profile": "emerald_us",
+   "label": "Pokemon Theta Emerald Renev (Hack)",
+   "status": "hack",
+   "sha1": "c27a4094cc3a7bcc8bbaee298afdbd635ca237b4",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON EMER",
+    "code": "BPEE"
+   },
+   "file": "Pokemon Theta Emerald Renev (Hack).gba"
+  },
+  "4b3d4957": {
+   "profile": "firered_us",
+   "label": "Pokemon Unbound (Hack)",
+   "status": "hack",
+   "sha1": "b4776b82a4c7915d0fadeaa27e013523f99dfd94",
+   "detect": "header-code",
+   "header": {
+    "title": "POKEMON FIRE",
+    "code": "BPRE"
+   },
+   "file": "Pokemon Unbound (Hack).gba"
+  },
+  "3358e30a": {
+   "profile": "crystal_us",
+   "label": "Pokemon - Crystal Version (USA, Europe) (Rev 1)",
+   "status": "vanilla-alt",
+   "sha1": "f2f52230b536214ef7c9924f483392993e226cfb",
+   "detect": "header-title",
+   "header": {
+    "title": "PM_CRYSTAL\u0000BYTE\ufffd",
+    "code": ""
+   },
+   "file": "Pokemon - Crystal Version (USA, Europe) (Rev 1).zip"
+  },
+  "6bde3c3e": {
+   "profile": "gold_silver_us",
+   "label": "Pokemon - Gold Version (USA, Europe) (SGB Enhanced) (GB Compatible)",
+   "status": "vanilla-alt",
+   "sha1": "d8b8a3600a465308c9953dfa04f0081c05bdcb94",
+   "detect": "header-title",
+   "header": {
+    "title": "POKEMON_GLDAAUE\ufffd",
+    "code": ""
+   },
+   "file": "Pokemon - Gold Version (USA, Europe) (SGB Enhanced) (GB Compatible).zip"
+  },
+  "8ad48636": {
+   "profile": "gold_silver_us",
+   "label": "Pokemon - Silver Version (USA, Europe) (SGB Enhanced) (GB Compatible)",
+   "status": "vanilla-alt",
+   "sha1": "49b163f7e57702bc939d642a18f591de55d92dae",
+   "detect": "header-title",
+   "header": {
+    "title": "POKEMON_SLVAAXE\ufffd",
+    "code": ""
+   },
+   "file": "Pokemon - Silver Version (USA, Europe) (SGB Enhanced) (GB Compatible).zip"
+  },
+  "79a87e7b": {
+   "profile": "crystal_us",
+   "label": "Pokemon Crystal Clear (Hack)",
+   "status": "hack",
+   "sha1": "a2d1ea04bd5523ef0f28f95ddb246651864756fb",
+   "detect": "header-title",
+   "header": {
+    "title": "PM_CRYSTAL\u0000BYTE\ufffd",
+    "code": ""
+   },
+   "file": "Pokemon Crystal Clear (Hack).gbc"
+  },
+  "945aa53d": {
+   "profile": "crystal_us",
+   "label": "Pokemon Polished Crystal Faithful (Hack)",
+   "status": "hack",
+   "sha1": "3ff091a8e94a0c031372b6f0275e12620fe3d766",
+   "detect": "filename",
+   "header": {
+    "title": "PKPCRYSTAL\u0000PKPC\ufffd",
+    "code": ""
+   },
+   "file": "Pokemon Polished Crystal Faithful (Hack).gbc"
+  },
+  "d6da8a1a": {
+   "profile": "red_blue_us",
+   "label": "Pokemon - Blue Version (USA, Europe) (SGB Enhanced)",
+   "status": "vanilla-alt",
+   "sha1": "d7037c83e1ae5b39bde3c30787637ba1d4c48ce2",
+   "detect": "header-title",
+   "header": {
+    "title": "POKEMON BLUE",
+    "code": ""
+   },
+   "file": "Pokemon - Blue Version (USA, Europe) (SGB Enhanced).zip"
+  },
+  "9f7fdd53": {
+   "profile": "red_blue_us",
+   "label": "Pokemon - Red Version (USA, Europe) (SGB Enhanced)",
+   "status": "vanilla-alt",
+   "sha1": "ea9bcae617fdf159b045185467ae58b2e4a48b9a",
+   "detect": "header-title",
+   "header": {
+    "title": "POKEMON RED",
+    "code": ""
+   },
+   "file": "Pokemon - Red Version (USA, Europe) (SGB Enhanced).zip"
+  },
+  "7d527d62": {
+   "profile": "yellow_us",
+   "label": "Pokemon - Yellow Version - Special Pikachu Edition (USA, Europe) (CGB+SGB Enhanced)",
+   "status": "vanilla-alt",
+   "sha1": "cc7d03262ebfaf2f06772c1a480c7d9d5f4a38e1",
+   "detect": "header-title",
+   "header": {
+    "title": "POKEMON YELLOW\u0000\ufffd",
+    "code": ""
+   },
+   "file": "Pokemon - Yellow Version - Special Pikachu Edition (USA, Europe) (CGB+SGB Enhanced).zip"
+  }
+ }
+}

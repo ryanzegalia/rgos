@@ -1,0 +1,138 @@
+diff --git a/input/common/wayland_common.c b/input/common/wayland_common.c
+index d4f2654..0e987e2 100644
+--- a/input/common/wayland_common.c
++++ b/input/common/wayland_common.c
+@@ -345,28 +345,46 @@ static void wl_touch_handle_down(void *data,
+       wl_fixed_t y)
+ {
+    int i;
++   int slot = -1;
+    gfx_ctx_wayland_data_t *wl = (gfx_ctx_wayland_data_t*)data;
+ 
+-   if (wl->num_active_touches < MAX_TOUCHES)
++   /* A down for an id we already track means we missed its up/cancel:
++    * update that slot in place instead of leaking a second entry. */
++   for (i = 0; i < MAX_TOUCHES; i++)
++   {
++      if (     wl->active_touch_positions[i].active
++            && wl->active_touch_positions[i].id == id)
++      {
++         slot = i;
++         break;
++      }
++   }
++
++   if (slot < 0 && wl->num_active_touches < MAX_TOUCHES)
+    {
+       for (i = 0; i < MAX_TOUCHES; i++)
+       {
+          /* Use next empty slot */
+          if (!wl->active_touch_positions[i].active)
+          {
+-            wl->active_touch_positions[wl->num_active_touches].active = true;
+-            wl->active_touch_positions[wl->num_active_touches].id     = id;
+-            wl->active_touch_positions[wl->num_active_touches].x      = wl->fractional_scale ?
+-               FRACTIONAL_SCALE_MULT(wl_fixed_to_int(x), wl->fractional_scale_num) :
+-               (unsigned) wl_fixed_to_int(x * (wl_fixed_t)wl->buffer_scale);
+-            wl->active_touch_positions[wl->num_active_touches].y      = wl->fractional_scale ?
+-               FRACTIONAL_SCALE_MULT(wl_fixed_to_int(y), wl->fractional_scale_num) :
+-               (unsigned) wl_fixed_to_int(y * (wl_fixed_t)wl->buffer_scale);
++            slot = i;
+             wl->num_active_touches++;
+             break;
+          }
+       }
+    }
++
++   if (slot >= 0)
++   {
++      wl->active_touch_positions[slot].active = true;
++      wl->active_touch_positions[slot].id     = id;
++      wl->active_touch_positions[slot].x      = wl->fractional_scale ?
++         FRACTIONAL_SCALE_MULT(wl_fixed_to_int(x), wl->fractional_scale_num) :
++         (unsigned) wl_fixed_to_int(x * (wl_fixed_t)wl->buffer_scale);
++      wl->active_touch_positions[slot].y      = wl->fractional_scale ?
++         FRACTIONAL_SCALE_MULT(wl_fixed_to_int(y), wl->fractional_scale_num) :
++         (unsigned) wl_fixed_to_int(y * (wl_fixed_t)wl->buffer_scale);
++   }
+ }
+ 
+ static void wl_reorder_touches(gfx_ctx_wayland_data_t *wl)
+@@ -422,6 +440,7 @@ static void wl_touch_handle_up(void *data,
+          wl->active_touch_positions[i].x      = (unsigned)0;
+          wl->active_touch_positions[i].y      = (unsigned)0;
+          wl->num_active_touches--;
++         break;
+       }
+    }
+    wl_reorder_touches(wl);
+diff --git a/input/drivers/wayland_input.c b/input/drivers/wayland_input.c
+index fad1949..c0b880e 100644
+--- a/input/drivers/wayland_input.c
++++ b/input/drivers/wayland_input.c
+@@ -103,18 +103,24 @@ static void input_wl_poll(void *data)
+    for (id = 0; id < MAX_TOUCHES; id++)
+    {
+       if (wayland_context_gettouchpos(wl->gfx, id, &touch_x, &touch_y))
++      {
+          wl->touches[id].active = true;
++         wl->touches[id].x      = touch_x;
++         wl->touches[id].y      = touch_y;
++      }
+       else
++      {
++         /* Keep the last coordinates on release so the frame that
++          * reports PRESSED=0 does not teleport the pointer. */
+          wl->touches[id].active = false;
+-      wl->touches[id].x         = touch_x;
+-      wl->touches[id].y         = touch_y;
++      }
+    }
+ }
+ 
+ static int16_t input_wl_touch_state(input_ctx_wayland_data_t *wl,
+       unsigned idx, unsigned id, bool screen)
+ {
+-   if (idx <= MAX_TOUCHES)
++   if (idx < MAX_TOUCHES)
+    {
+       struct video_viewport vp    = {0};
+       int16_t res_x               = 0;
+@@ -122,9 +128,11 @@ static int16_t input_wl_touch_state(input_ctx_wayland_data_t *wl,
+       int16_t res_screen_x        = 0;
+       int16_t res_screen_y        = 0;
+ 
+-      /* Shortcut: mouse button events will be reported on desktop with 0/0 coordinates. *
+-       * Skip these, mouse handling will catch it elsewhere.                             */
+-      if (wl->touches[idx].x == 0 && wl->touches[idx].y == 0)
++      /* Inactive slots hold stale coordinates - report nothing.
++       * (The previous 0/0 shortcut also swallowed legitimate presses at
++       * the top-left pixel and let release frames translate zeroed
++       * coordinates into a left-edge pointer slam.) */
++      if (!wl->touches[idx].active)
+          return 0;
+ 
+       if (video_driver_translate_coord_viewport_confined_wrap(&vp,
+@@ -313,15 +321,16 @@ static int16_t input_wl_state(
+       case RETRO_DEVICE_POINTER:
+       case RARCH_DEVICE_POINTER_SCREEN:
+          /* All ports report the same pointer state. See notes at mouse case. */
+-         if (idx < MAX_TOUCHES)
++         if (idx < MAX_TOUCHES && wl->touches[idx].active)
+          {
+-            int16_t touch_state = input_wl_touch_state(wl, idx, id,
++            /* An active touch owns the pointer: 0 is a valid coordinate
++             * (viewport center), so do NOT treat it as no-data and leak
++             * through to the mouse fallback (which reports -0x7fff when
++             * the seat pointer never moved). */
++            return input_wl_touch_state(wl, idx, id,
+                   device == RARCH_DEVICE_POINTER_SCREEN);
+-            /* Touch state is only reported if it is meaningful. */
+-            if (touch_state)
+-               return touch_state;
+          }
+-         /* Fall through to system pointer emulating max. 3 touches. */
++         /* No active touch: fall through to system pointer emulating max. 3 touches. */
+          if (idx < 3)
+          {
+             struct video_viewport vp    = {0};

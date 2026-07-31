@@ -1,0 +1,2004 @@
+{
+ "sources": [
+  {
+   "id": "pret_pokeemerald",
+   "name": "pret/pokeemerald decompilation",
+   "url": "https://github.com/pret/pokeemerald",
+   "files_used": [
+    "https://raw.githubusercontent.com/pret/pokeemerald/master/include/global.h (SaveBlock1, SaveBlock2 struct layouts, byte-offset comments in source)",
+    "https://raw.githubusercontent.com/pret/pokeemerald/master/include/pokemon.h (PokemonSubstruct0-3, BoxPokemon struct)"
+   ],
+   "note": "Struct field offsets are given directly as /*0xNN*/ comments in the header source; these were read verbatim (not paraphrased)."
+  },
+  {
+   "id": "pret_pokeruby",
+   "name": "pret/pokeruby decompilation",
+   "url": "https://github.com/pret/pokeruby",
+   "files_used": [
+    "https://raw.githubusercontent.com/pret/pokeruby/master/include/global.h"
+   ],
+   "note": "Used for Ruby/Sapphire SaveBlock1/SaveBlock2 struct layout (static, non-DMA-shifted save blocks: gSaveBlock1 @ 0x02025734, gSaveBlock2 @ 0x02024EA4 per the header's own address comment)."
+  },
+  {
+   "id": "pret_pokefirered",
+   "name": "pret/pokefirered decompilation",
+   "url": "https://github.com/pret/pokefirered",
+   "files_used": [
+    "https://raw.githubusercontent.com/pret/pokefirered/master/include/global.h"
+   ],
+   "note": "Used for FireRed/LeafGreen SaveBlock1/SaveBlock2 struct layout."
+  },
+  {
+   "id": "pokebot_gen3",
+   "name": "40Cakes/pokebot-gen3 (Python mGBA-based shiny-hunting bot; live memory reader for R/S/E/FR/LG)",
+   "url": "https://github.com/40Cakes/pokebot-gen3",
+   "files_used": [
+    "modules/memory.py (read_symbol/get_save_block mechanics, DMA-shift-safe pointer dereference, XOR encryption key logic, event flag/var offset math)",
+    "modules/save_data.py, modules/player.py (SaveBlock1/2 field offsets: money, coins, registered item, player name/gender/trainer id, map coords, party count/offset, item bag)",
+    "modules/pokemon.py (100-byte structure decode, substructure permutation table, XOR key, species/ability/IV/ribbon/met-location decode, shiny formula, party-only extension fields at offsets 80-99)",
+    "modules/pokemon_party.py, modules/pokedex.py, modules/daycare.py, modules/battle_state.py, modules/game.py",
+    "modules/data/symbols/*.sym (pokeemerald.sym, pokeruby.sym, pokeruby_rev1.sym, pokesapphire.sym, pokesapphire_rev1.sym, pokefirered.sym, pokefirered_rev1.sym, pokeleafgreen.sym, pokeleafgreen_rev1.sym -- these ARE the linker symbol tables produced by building the pret decompilation projects, i.e. ground-truth addresses for the real retail ROMs, since pret builds are byte-identical to the commercial ROMs)",
+    "modules/data/event_flags/{rs,emerald,frlg}.txt (event flag name->number tables, incl. BADGE01_GET..BADGE08_GET)",
+    "modules/data/event_vars/{rs,emerald,frlg}.txt (event var name->number table, incl. REPEL_STEP_COUNT)",
+    "modules/data/species.json (per-internal-index species record incl. national_dex_number -- used to build the internal->national dex mapping table below)"
+   ],
+   "note": "Explicitly named by the requester as the best single source; verified by direct file read (curl), not summarization. Its symbol tables are literal build artifacts of the pret projects, and its Python decode logic cross-validates exactly against the pret header struct comments (independently fetched) -- e.g. Emerald money offset 0x490, SaveBlock1 flags offset 0x1270/vars 0x139C, encryptionKey 0xAC, party offset 0x238/party count 0x234 all match exactly between the two independent sources."
+  },
+  {
+   "id": "bulbapedia_data_structure",
+   "name": "Bulbapedia: Pokemon data structure (Generation III)",
+   "url": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_data_structure_(Generation_III)",
+   "note": "Cross-checked (2026-07-16 fetch): confirms the 100-byte layout (PID 0x00, OTID 0x04, nickname 0x08 x10, language 0x12, flags 0x13, OT name 0x14 x7, markings 0x1B, checksum 0x1C, padding 0x1E, encrypted data 0x20 x48) exactly matches pret/pokebot-gen3 byte offsets. Did not independently list the substructure permutation table, XOR key formula, or shiny formula -- those are sourced from pokebot-gen3 (which matches the community-known formulas from Bulbapedia's companion page 'Pokemon data substructures (Generation III)', not independently re-fetched this session)."
+  },
+  {
+   "id": "cfru",
+   "name": "Skeli789/Complete-Fire-Red-Upgrade (CFRU) -- common base engine for Radical Red and (via its fork 'Dynamic Pokemon Expansion') Unbound",
+   "url": "https://github.com/Skeli789/Complete-Fire-Red-Upgrade",
+   "files_used": [
+    "include/pokemon.h"
+   ],
+   "note": "Used only for the ROM-hack notes section. Radical Red's own source is not public; Unbound's engine (Dynamic-Pokemon-Expansion, also by Skeli789) is a fork of CFRU. This does NOT verify Radical Red/Unbound's actual shipped structs -- flagged as inference-from-common-ancestor in hack_notes, not a direct read of either hack's binary/source."
+  },
+  {
+   "id": "datacrystal_gap",
+   "name": "Data Crystal (datacrystal.tcrf.net) -- attempted cross-check, no usable Gen3 live-RAM map found",
+   "url": "https://datacrystal.tcrf.net/wiki/Pok%C3%A9mon_3rd_Generation",
+   "note": "GAP: could not locate a Data Crystal 'RAM map' page for Emerald/Ruby/Sapphire/FireRed/LeafGreen analogous to the Gen1/Gen2 RAM map pages that exist on the site (e.g. Pokemon Red and Blue/RAM map, Pokemon Crystal/RAM map). Gen3 datacrystal content is ROM-offset-oriented, not live-RAM-oriented. Cross-check requirement partially unmet -- addresses here are validated by the pret-header vs pokebot-gen3 agreement instead (see pokebot_gen3 note)."
+  }
+ ],
+ "games": {
+  "ruby_sapphire": {
+   "rom_identification": {
+    "game_codes": {
+     "ruby": "AXVE",
+     "sapphire": "AXPE"
+    },
+    "revisions_verified_identical_addresses": "rev0 and rev1 US symbol tables (pokeruby.sym vs pokeruby_rev1.sym, pokesapphire.sym vs pokesapphire_rev1.sym) contain IDENTICAL addresses for every symbol checked below -- confirms the task assumption that revision does not change these RAM addresses for Ruby/Sapphire.",
+    "symbol_files": [
+     "pokeruby.sym",
+     "pokeruby_rev1.sym",
+     "pokesapphire.sym",
+     "pokesapphire_rev1.sym"
+    ],
+    "confidence": "verified"
+   },
+   "save_blocks": {
+    "type": "STATIC -- gSaveBlock1 and gSaveBlock2 are fixed-address global structs in EWRAM, NOT pointers. No DMA-shift / ASLR-like relocation occurs in R/S.",
+    "gSaveBlock1": {
+     "address": "0x02025734",
+     "size_bytes": "0x3AC0 (15040)"
+    },
+    "gSaveBlock2": {
+     "address": "0x02024EA4",
+     "size_bytes": "0x0890 (2192)"
+    },
+    "read_method": "Read directly at the fixed address every poll -- no pointer dereference needed (unlike Emerald/FRLG).",
+    "confidence": "verified"
+   },
+   "party": {
+    "gPlayerParty": {
+     "address": "0x03004360",
+     "size_bytes": "0x258 (600 = 6*100)",
+     "memory_region": "IWRAM (0x0300xxxx) -- NOTE: unlike Emerald/FRLG where gPlayerParty lives in EWRAM, in Ruby/Sapphire it is in IWRAM. Confirmed static/fixed, NOT DMA-shifted, in all versions checked."
+    },
+    "gPlayerPartyCount": {
+     "address": "0x03004350",
+     "size_bytes": 4
+    },
+    "gEnemyParty": {
+     "address": "0x030045C0",
+     "size_bytes": "0x258 (600)",
+     "memory_region": "IWRAM"
+    },
+    "confidence": "verified"
+   },
+   "battle": {
+    "gBattleTypeFlags": {
+     "address": "0x020239F8",
+     "size_bytes": 4,
+     "note": "Symbol table lists size=0 (bss label quirk) but pokebot-gen3 code explicitly reads it as a 4-byte u32 for all games (battle_state.py: read_symbol using size=0x04 override)."
+    },
+    "gBattleMons": {
+     "address": "0x02024A80",
+     "note": "Active battler structs (size not explicitly given for R/S in symbol table; Emerald/FRLG confirm 0x160 bytes total = 4 battlers x 0x58 bytes each)."
+    },
+    "gMain_inBattle_callback": {
+     "gMain_address": "0x03001770",
+     "gMain_size_bytes": "0x440",
+     "note": "gMain.callback2 (offset +4 within gMain) is compared against known CB2_ function symbol addresses to detect battle state (e.g. BATTLEMAINCB2 == in battle); pokebot-gen3 does not use a separate inBattle boolean flag, it resolves gMain.callback2 to the nearest known function symbol."
+    },
+    "confidence": "verified"
+   },
+   "saveblock1_offsets": {
+    "pos_coords16": {
+     "offset": "0x00",
+     "size_bytes": 4,
+     "fields": "x (u16 @+0x00), y (u16 @+0x02)"
+    },
+    "location_warpdata": {
+     "offset": "0x04",
+     "fields": "mapGroup (s8 @+0x04), mapNum (s8 @+0x05), warpId (s8 @+0x06), x/y (s16 @+0x08 padded)"
+    },
+    "lastHealLocation_warpdata": {
+     "offset": "0x1C"
+    },
+    "playerPartyCount": {
+     "offset": "0x234"
+    },
+    "playerParty": {
+     "offset": "0x238",
+     "size_bytes": "0x258 (6x100-byte mons) -- this is the ON-DISK save copy; the LIVE copy read during gameplay is gPlayerParty above, not this offset."
+    },
+    "money": {
+     "offset": "0x490",
+     "size_bytes": 4,
+     "encrypted": false,
+     "note": "R/S has NO XOR encryption on money (encryption key is always 0 in R/S)."
+    },
+    "coins": {
+     "offset": "0x494",
+     "size_bytes": 2
+    },
+    "registeredItem": {
+     "offset": "0x496",
+     "size_bytes": 2
+    },
+    "seen1_pokedex_bitfield": {
+     "offset": "0x938",
+     "size_bytes": "0x34 (52)"
+    },
+    "objectEvents": {
+     "offset": "0x9E0"
+    },
+    "flags_base": {
+     "offset": "0x1220",
+     "note": "byte_offset = 0x1220 + (flag_number // 8); bit = flag_number % 8"
+    },
+    "vars_base": {
+     "offset": "0x1340",
+     "note": "byte_offset = 0x1340 + (var_number * 2), little-endian u16"
+    },
+    "daycare": {
+     "offset": "0x2F9C",
+     "struct": "pokemon1 @+0x00 (0x50 bytes, boxmon), pokemon2 @+0x50 (0x50 bytes, boxmon), steps1 (u32) @+0x110, steps2 (u32) @+0x114, offspring_personality (u16) @+0x118, step_counter (u8) @+0x11A"
+    },
+    "seen2_pokedex_bitfield": {
+     "offset": "0x3A8C",
+     "size_bytes": "0x34 (52)",
+     "note": "second redundant copy of the seen bitfield -- pokebot-gen3 requires seen1, seen2 AND the SaveBlock2 pokedex seen field (see below) to all agree before trusting a seen bit, presumably as corruption/desync protection."
+    },
+    "confidence": "verified (all offsets cross-confirmed against pret/pokeruby include/global.h struct comments, which are byte-identical to the pokebot-gen3 code paths)"
+   },
+   "saveblock2_offsets": {
+    "playerName": {
+     "offset": "0x00",
+     "size_bytes": 8
+    },
+    "playerGender": {
+     "offset": "0x08",
+     "note": "0=male, nonzero=female"
+    },
+    "trainerId": {
+     "offset": "0x0A",
+     "size_bytes": 2
+    },
+    "secretId": {
+     "offset": "0x0C",
+     "size_bytes": 2
+    },
+    "playTimeHours": {
+     "offset": "0x0E",
+     "size_bytes": 2
+    },
+    "playTimeMinutes": {
+     "offset": "0x10",
+     "size_bytes": 1
+    },
+    "playTimeSeconds": {
+     "offset": "0x11",
+     "size_bytes": 1
+    },
+    "playTimeVBlanks": {
+     "offset": "0x12",
+     "size_bytes": 1
+    },
+    "pokedex_struct": {
+     "offset": "0x18",
+     "size_bytes": "0x78 (120)",
+     "owned_bitfield_offset_within": "0x10 (absolute 0x28)",
+     "seen_bitfield_offset_within": "0x44 (absolute 0x5C)",
+     "national_dex_unlocked_flag": {
+      "absolute_offset": "0x1A",
+      "value_when_unlocked": "0xDA"
+     }
+    },
+    "encryptionKey": null,
+    "note_encryption": "Ruby/Sapphire have no money/item encryption key field in the equivalent slot -- get_encryption_key() always returns 0 for R/S in pokebot-gen3.",
+    "confidence": "verified"
+   },
+   "badges": [
+    {
+     "badge": 1,
+     "event_flag_number": 2055,
+     "saveblock1_byte_offset": "0x1320",
+     "bit": 7
+    },
+    {
+     "badge": 2,
+     "event_flag_number": 2056,
+     "saveblock1_byte_offset": "0x1321",
+     "bit": 0
+    },
+    {
+     "badge": 3,
+     "event_flag_number": 2057,
+     "saveblock1_byte_offset": "0x1321",
+     "bit": 1
+    },
+    {
+     "badge": 4,
+     "event_flag_number": 2058,
+     "saveblock1_byte_offset": "0x1321",
+     "bit": 2
+    },
+    {
+     "badge": 5,
+     "event_flag_number": 2059,
+     "saveblock1_byte_offset": "0x1321",
+     "bit": 3
+    },
+    {
+     "badge": 6,
+     "event_flag_number": 2060,
+     "saveblock1_byte_offset": "0x1321",
+     "bit": 4
+    },
+    {
+     "badge": 7,
+     "event_flag_number": 2061,
+     "saveblock1_byte_offset": "0x1321",
+     "bit": 5
+    },
+    {
+     "badge": 8,
+     "event_flag_number": 2062,
+     "saveblock1_byte_offset": "0x1321",
+     "bit": 6
+    }
+   ],
+   "repel_step_count_var": {
+    "var_number": 33,
+    "saveblock1_offset": "0x1382",
+    "confidence": "verified"
+   },
+   "money_encryption_key": {
+    "present": false,
+    "note": "R/S never encrypts money/coins/registered item; effective key is always 0."
+   }
+  },
+  "emerald": {
+   "rom_identification": {
+    "game_code": "BPEE",
+    "revisions": "Only one US release; single pokeemerald.sym.",
+    "symbol_files": [
+     "pokeemerald.sym"
+    ],
+    "confidence": "verified"
+   },
+   "save_blocks": {
+    "type": "DMA-SHIFTED (ASLR-like) -- the actual SaveBlock1/SaveBlock2 structs are allocated dynamically and MOVE in EWRAM periodically (the games anti-savefile-corruption DMA protection mechanism relocates them). Only a POINTER at a fixed address is guaranteed stable. Re-read the pointer every poll; never cache the resolved save block address across frames.",
+    "gSaveBlock1Ptr": {
+     "address": "0x03005D8C",
+     "size_bytes": 4,
+     "region": "IWRAM"
+    },
+    "gSaveBlock2Ptr": {
+     "address": "0x03005D90",
+     "size_bytes": 4,
+     "region": "IWRAM"
+    },
+    "read_method": "1) read u32 at gSaveBlock1Ptr/gSaveBlock2Ptr, 2) that value IS the current real EWRAM address of the struct (may be 0 if no save is loaded / at title screen -- treat as unavailable), 3) read the desired offset from that resolved address.",
+    "confidence": "verified"
+   },
+   "party": {
+    "gPlayerParty": {
+     "address": "0x020244EC",
+     "size_bytes": "0x258 (600)",
+     "memory_region": "EWRAM",
+     "note": "STATIC, NOT DMA-shifted -- this is the live in-battle/in-menu working copy, separate from and NOT subject to the SaveBlock1/2 pointer relocation described above. Verified: fixed address in the single Emerald symbol table."
+    },
+    "gPlayerPartyCount": {
+     "address": "0x020244E9",
+     "size_bytes": 1
+    },
+    "gEnemyParty": {
+     "address": "0x02024744",
+     "size_bytes": "0x258 (600)",
+     "memory_region": "EWRAM"
+    },
+    "confidence": "verified"
+   },
+   "battle": {
+    "gBattleTypeFlags": {
+     "address": "0x02022FEC",
+     "size_bytes": 4
+    },
+    "gBattleMons": {
+     "address": "0x02024084",
+     "size_bytes": "0x160 (352 = 4 battlers x 0x58 bytes each)"
+    },
+    "gMain": {
+     "address": "0x030022C0",
+     "size_bytes": "0x43C",
+     "note": "gMain.callback2 at +4; resolve to nearest symbol (e.g. BATTLEMAINCB2) to detect battle state, same method as R/S."
+    },
+    "confidence": "verified"
+   },
+   "saveblock1_offsets": {
+    "pos_coords16": {
+     "offset": "0x00",
+     "size_bytes": 4
+    },
+    "location_warpdata": {
+     "offset": "0x04"
+    },
+    "lastHealLocation_warpdata": {
+     "offset": "0x1C"
+    },
+    "playerPartyCount": {
+     "offset": "0x234"
+    },
+    "playerParty": {
+     "offset": "0x238",
+     "size_bytes": "0x258",
+     "note": "on-disk copy; live copy is gPlayerParty."
+    },
+    "money": {
+     "offset": "0x490",
+     "size_bytes": 4,
+     "encrypted": true,
+     "xor_key_saveblock2_offset": "0xAC"
+    },
+    "coins": {
+     "offset": "0x494",
+     "size_bytes": 2,
+     "encrypted": true,
+     "note": "XORed with the low 16 bits of the same encryption key as money."
+    },
+    "registeredItem": {
+     "offset": "0x496",
+     "size_bytes": 2
+    },
+    "seen1_pokedex_bitfield": {
+     "offset": "0x988",
+     "size_bytes": "0x34 (52)"
+    },
+    "objectEvents": {
+     "offset": "0xA30"
+    },
+    "flags_base": {
+     "offset": "0x1270",
+     "note": "byte_offset = 0x1270 + (flag_number // 8); bit = flag_number % 8"
+    },
+    "vars_base": {
+     "offset": "0x139C",
+     "note": "byte_offset = 0x139C + (var_number * 2)"
+    },
+    "daycare": {
+     "offset": "0x3030",
+     "struct": "pokemon1 @+0x00 (0x50), pokemon2 @+0x8C (0x50), steps1 (u32) @+0x88, steps2 (u32) @+0x114, offspring_personality (u32) @+0x118, step_counter (u8) @+0x11C",
+     "note": "Emeralds daycare struct layout differs from R/S/FRLG (32-bit personality value here vs 16-bit in R/S/FRLG, and pokemon2/steps1 offsets shifted) -- see pret pokeemerald include/global.h struct DayCare for the authoritative field-by-field layout; offsets above are the ones pokebot-gen3 actually reads."
+    },
+    "seen2_pokedex_bitfield": {
+     "offset": "0x3B24",
+     "size_bytes": "0x34 (52)"
+    },
+    "confidence": "verified (cross-confirmed against pret/pokeemerald include/global.h SaveBlock1 struct, read verbatim: money at 0x490, seen1 at 0x988, flags at 0x1270, vars at 0x139C, daycare at 0x3030, seen2 at 0x3B24 -- exact match to pokebot-gen3 independently-derived offsets)"
+   },
+   "saveblock2_offsets": {
+    "playerName": {
+     "offset": "0x00",
+     "size_bytes": 8
+    },
+    "playerGender": {
+     "offset": "0x08"
+    },
+    "trainerId": {
+     "offset": "0x0A",
+     "size_bytes": 2
+    },
+    "secretId": {
+     "offset": "0x0C",
+     "size_bytes": 2
+    },
+    "playTimeHours": {
+     "offset": "0x0E",
+     "size_bytes": 2
+    },
+    "playTimeMinutes": {
+     "offset": "0x10",
+     "size_bytes": 1
+    },
+    "playTimeSeconds": {
+     "offset": "0x11",
+     "size_bytes": 1
+    },
+    "playTimeVBlanks": {
+     "offset": "0x12",
+     "size_bytes": 1
+    },
+    "pokedex_struct": {
+     "offset": "0x18",
+     "size_bytes": "0x78 (120)",
+     "owned_bitfield_offset_within": "0x10 (absolute 0x28)",
+     "seen_bitfield_offset_within": "0x44 (absolute 0x5C)",
+     "national_dex_unlocked_flag": {
+      "absolute_offset": "0x1A",
+      "value_when_unlocked": "0xDA"
+     }
+    },
+    "encryptionKey": {
+     "offset": "0xAC",
+     "size_bytes": 4,
+     "note": "This u32 XORs money (full 32-bit) and coins (low 16 bits). Confirmed identical offset independently in both pret pokeemerald/include/global.h (0xAC u32 encryptionKey) and pokebot-gen3 memory.py get_encryption_key()."
+    },
+    "confidence": "verified"
+   },
+   "badges": [
+    {
+     "badge": 1,
+     "event_flag_number": 2151,
+     "saveblock1_byte_offset": "0x137C",
+     "bit": 7
+    },
+    {
+     "badge": 2,
+     "event_flag_number": 2152,
+     "saveblock1_byte_offset": "0x137D",
+     "bit": 0
+    },
+    {
+     "badge": 3,
+     "event_flag_number": 2153,
+     "saveblock1_byte_offset": "0x137D",
+     "bit": 1
+    },
+    {
+     "badge": 4,
+     "event_flag_number": 2154,
+     "saveblock1_byte_offset": "0x137D",
+     "bit": 2
+    },
+    {
+     "badge": 5,
+     "event_flag_number": 2155,
+     "saveblock1_byte_offset": "0x137D",
+     "bit": 3
+    },
+    {
+     "badge": 6,
+     "event_flag_number": 2156,
+     "saveblock1_byte_offset": "0x137D",
+     "bit": 4
+    },
+    {
+     "badge": 7,
+     "event_flag_number": 2157,
+     "saveblock1_byte_offset": "0x137D",
+     "bit": 5
+    },
+    {
+     "badge": 8,
+     "event_flag_number": 2158,
+     "saveblock1_byte_offset": "0x137D",
+     "bit": 6
+    }
+   ],
+   "repel_step_count_var": {
+    "var_number": 33,
+    "saveblock1_offset": "0x13DE",
+    "confidence": "verified"
+   },
+   "money_encryption_key": {
+    "present": true,
+    "saveblock2_offset": "0xAC",
+    "formula": "decrypted_value = stored_value XOR key (32-bit for money; low 16 bits of key for coins)"
+   },
+   "touch_menus": {
+    "source": "pret/pokeemerald symbols branch, pokeemerald.sym (BPEE)",
+    "confidence": "sym-extracted",
+    "note": "Touch conversion anchors. gWindows = 32 x 12B window structs (bg,tilemapLeft,tilemapTop,width,height,palette in TILES; battle menus draw in 20-row tilemap banks -- screen_y_tiles = tilemapTop % 20, bank selected by gBattle_BG0_Y: 0=msg 160=action 320=moves; verified live FR rev1 2026-07-16). gBattlerControllerFuncs holds THUMB pointers (bit0 set) -- mask before comparing to handler addrs.",
+    "gWindows": {
+     "address": "0x02020004",
+     "size_bytes": 384
+    },
+    "gBattle_BG0_Y": {
+     "address": "0x02022E16",
+     "size_bytes": 2
+    },
+    "gBattleCommunication": {
+     "address": "0x02024332",
+     "size_bytes": 8
+    },
+    "gActionSelectionCursor": {
+     "address": "0x020244AC",
+     "size_bytes": 4
+    },
+    "gMoveSelectionCursor": {
+     "address": "0x020244B0",
+     "size_bytes": 4
+    },
+    "gBattlerInMenuId": {
+     "address": "0x020244B8",
+     "size_bytes": 1
+    },
+    "gBattlerControllerFuncs": {
+     "address": "0x03005D60",
+     "size_bytes": 16
+    },
+    "gNumberOfMovesToChoose": {
+     "address": "0x03005D78",
+     "size_bytes": 1
+    },
+    "gActiveBattler": {
+     "address": "0x02024064",
+     "size_bytes": 1
+    },
+    "sTextPrinters": {
+     "address": "0x020201B0",
+     "size_bytes": 1152
+    },
+    "gMain": {
+     "address": "0x030022C0",
+     "size_bytes": 1084
+    },
+    "gMapHeader": {
+     "address": "0x02037318",
+     "size_bytes": 28
+    },
+    "gBattlerPartyIndexes": {
+     "address": "0x0202406E",
+     "size_bytes": 8
+    },
+    "gObjectEventGraphicsInfoPointers": {
+     "address": "0x08505620",
+     "size_bytes": 956
+    },
+    "sObjectEventSpritePalettes": {
+     "address": "0x0850BBC8",
+     "size_bytes": 288
+    },
+    "handler_choose_action": {
+     "address": "0x08057588",
+     "note": "battle player controller instance (nearest below choose_move)"
+    },
+    "handler_choose_move": {
+     "address": "0x08057BFC"
+    },
+    "battle_main_cb2": {
+     "address": "0x08038420",
+     "size_bytes": 124,
+     "symbol": "BattleMainCB2"
+    },
+    "main_callback2_off": 4,
+    "gBackupMapLayout": {
+     "address": "0x03005DC0",
+     "size_bytes": 12,
+     "symbol": "gBackupMapLayout"
+    },
+    "text_printer_struct": {
+     "count": 32,
+     "stride": 36,
+     "active_off": 27,
+     "state_off": 28,
+     "wait_states": [
+      1,
+      2,
+      3
+     ],
+     "source": "pret include/text.h struct TextPrinter offset comments + RenderText state machine; stride cross-checked against the sym size (1152/32)",
+     "confidence": "sym-extracted; struct constants shared with the FR-live-verified layout"
+    },
+    "battle_windows": {
+     "msg": 0,
+     "action_prompt": 1,
+     "action_menu": 2,
+     "move_slots": [
+      3,
+      4,
+      5,
+      6
+     ],
+     "source": "live gWindows dump FR rev1 2026-07-16; pret battle window templates"
+    },
+    "start_menu": {
+     "start_cursor": {
+      "address": "0x0203760E",
+      "size_bytes": 1,
+      "symbol": "sStartMenuCursorPos"
+     },
+     "start_num": {
+      "address": "0x0203760F",
+      "size_bytes": 1,
+      "symbol": "sNumStartMenuActions"
+     },
+     "start_order": {
+      "address": "0x02037610",
+      "size_bytes": 9,
+      "symbol": "sCurrentStartMenuActions"
+     },
+     "start_win": {
+      "address": "0x0203CD8C",
+      "size_bytes": 1,
+      "symbol": "sStartMenuWindowId"
+     },
+     "source": "pret start_menu.c statics (FireRed sStartMenu* / Emerald sCurrentStartMenuActions+sNumStartMenuActions); sStartMenuWindowId is the gWindows index of the drawn list, sNum* the row count, cursor the highlighted row",
+     "confidence": "addresses sym-verified; live detector + row geometry NOT yet device-verified (P3, unarmed)"
+    },
+    "menu_struct": {
+     "menu": {
+      "address": "0x0203CD90",
+      "size_bytes": 12,
+      "symbol": "sMenu"
+     },
+     "yesno_win": {
+      "address": "0x0203CD9F",
+      "size_bytes": 1,
+      "symbol": "sYesNoWindowId"
+     },
+     "cursor_off": 2,
+     "min_off": 3,
+     "max_off": 4,
+     "windowid_off": 5,
+     "columns_off": 9,
+     "rows_off": 10,
+     "source": "pret src/menu.c struct Menu offset layout, gated on the .sym size == 0x0C (fail-closed on mismatch). Shared 2D menu behind yes/no + multichoice; yesno_win names the yes/no window specifically",
+     "confidence": "struct offsets from decomp source, size-cross-checked; live detector NOT yet device-verified (P3, unarmed)"
+    }
+   }
+  },
+  "firered_leafgreen": {
+   "rom_identification": {
+    "game_codes": {
+     "firered": "BPRE",
+     "leafgreen": "BPGE"
+    },
+    "revisions": "Rev0 and Rev1 have DIFFERENT addresses in some cases -- unlike Ruby/Sapphire, FireRed/LeafGreen Rev1 (the requested target: FireRed Rev1 / LeafGreen Rev1) uses its own symbol table. All addresses below were pulled from pokefirered_rev1.sym / pokeleafgreen_rev1.sym specifically (FireRed Rev1 / LeafGreen Rev1, matching the task requirement).",
+    "symbol_files_used_for_this_table": [
+     "pokefirered_rev1.sym",
+     "pokeleafgreen_rev1.sym"
+    ],
+    "rev0_vs_rev1_check": "Spot check: for every core symbol below (gSaveBlock1Ptr, gSaveBlock2Ptr, gPlayerParty, gEnemyParty, gBattleTypeFlags, gBattleMons, gMain, gPlayerPartyCount) Rev0 and Rev1 addresses were IDENTICAL between pokefirered.sym and pokefirered_rev1.sym (and likewise for the leafgreen pair). So this table is valid for BOTH FRLG Rev0 and Rev1.",
+    "confidence": "verified"
+   },
+   "save_blocks": {
+    "type": "DMA-SHIFTED (ASLR-like), same mechanism as Emerald -- only the pointer address is stable; the real SaveBlock1/2 location in EWRAM moves periodically.",
+    "gSaveBlock1Ptr": {
+     "address": "0x03005008",
+     "size_bytes": 4,
+     "region": "IWRAM"
+    },
+    "gSaveBlock2Ptr": {
+     "address": "0x0300500C",
+     "size_bytes": 4,
+     "region": "IWRAM"
+    },
+    "read_method": "Same as Emerald: dereference the pointer every poll, never cache the resolved address.",
+    "confidence": "verified"
+   },
+   "party": {
+    "gPlayerParty": {
+     "address": "0x02024284",
+     "size_bytes": "0x258 (600)",
+     "memory_region": "EWRAM",
+     "note": "STATIC, NOT DMA-shifted."
+    },
+    "gPlayerPartyCount": {
+     "address": "0x02024029",
+     "size_bytes": 1
+    },
+    "gEnemyParty": {
+     "address": "0x0202402C",
+     "size_bytes": "0x258 (600)",
+     "memory_region": "EWRAM"
+    },
+    "confidence": "verified"
+   },
+   "battle": {
+    "gBattleTypeFlags": {
+     "address": "0x02022B4C",
+     "size_bytes": 4
+    },
+    "gBattleMons": {
+     "address": "0x02023BE4",
+     "size_bytes": "0x160 (352 = 4 battlers x 0x58 bytes each)"
+    },
+    "gMain": {
+     "address": "0x030030F0",
+     "size_bytes": "0x43C",
+     "note": "gMain.callback2 at +4; same battle-state detection method as R/S/Emerald."
+    },
+    "confidence": "verified"
+   },
+   "saveblock1_offsets": {
+    "pos_coords16": {
+     "offset": "0x00",
+     "size_bytes": 4
+    },
+    "location_warpdata": {
+     "offset": "0x04"
+    },
+    "lastHealLocation_warpdata": {
+     "offset": "0x1C"
+    },
+    "playerPartyCount": {
+     "offset": "0x34",
+     "note": "NOTE: FRLG packs this at 0x34 (no padding to 0x38 the way R/S/E do to 0x234) -- struct is smaller overall since FRLG has no mapView[0x100] field at this position the way RSE do."
+    },
+    "playerParty": {
+     "offset": "0x38",
+     "size_bytes": "0x258",
+     "note": "on-disk copy; live copy is gPlayerParty."
+    },
+    "money": {
+     "offset": "0x290",
+     "size_bytes": 4,
+     "encrypted": true,
+     "xor_key_saveblock2_offset": "0xF20"
+    },
+    "coins": {
+     "offset": "0x294",
+     "size_bytes": 2,
+     "encrypted": true
+    },
+    "registeredItem": {
+     "offset": "0x296",
+     "size_bytes": 2
+    },
+    "seen1_pokedex_bitfield": {
+     "offset": "0x5F8",
+     "size_bytes": "0x34 (52)"
+    },
+    "objectEvents": {
+     "offset": "0x6A0"
+    },
+    "flags_base": {
+     "offset": "0xEE0",
+     "note": "byte_offset = 0x0EE0 + (flag_number // 8); bit = flag_number % 8"
+    },
+    "vars_base": {
+     "offset": "0x1000",
+     "note": "byte_offset = 0x1000 + (var_number * 2)"
+    },
+    "daycare": {
+     "offset": "0x2F80",
+     "struct": "pokemon1 @+0x00 (0x50), pokemon2 @+0x8C (0x50), steps1 (u32) @+0x88, steps2 (u32) @+0x114, offspring_personality (u16) @+0x118, step_counter (u8) @+0x11A"
+    },
+    "seen2_pokedex_bitfield": {
+     "offset": "0x3A18",
+     "size_bytes": "0x34 (52)"
+    },
+    "confidence": "verified (cross-confirmed against pret/pokefirered include/global.h SaveBlock1 struct, read verbatim: money at 0x0290, seen1 at 0x05F8, flags at 0x0EE0, vars at 0x1000, daycare at 0x2F80, seen2 at 0x3A18 -- exact match to pokebot-gen3 independently-derived offsets)"
+   },
+   "saveblock2_offsets": {
+    "playerName": {
+     "offset": "0x00",
+     "size_bytes": 8
+    },
+    "playerGender": {
+     "offset": "0x08"
+    },
+    "trainerId": {
+     "offset": "0x0A",
+     "size_bytes": 2
+    },
+    "secretId": {
+     "offset": "0x0C",
+     "size_bytes": 2
+    },
+    "playTimeHours": {
+     "offset": "0x0E",
+     "size_bytes": 2
+    },
+    "playTimeMinutes": {
+     "offset": "0x10",
+     "size_bytes": 1
+    },
+    "playTimeSeconds": {
+     "offset": "0x11",
+     "size_bytes": 1
+    },
+    "playTimeVBlanks": {
+     "offset": "0x12",
+     "size_bytes": 1
+    },
+    "pokedex_struct": {
+     "offset": "0x18",
+     "size_bytes": "0x78 (120)",
+     "owned_bitfield_offset_within": "0x10 (absolute 0x28)",
+     "seen_bitfield_offset_within": "0x44 (absolute 0x5C)",
+     "national_dex_unlocked_flag": {
+      "absolute_offset": "0x1A",
+      "value_when_unlocked": "0xDA"
+     }
+    },
+    "encryptionKey": {
+     "offset": "0xF20",
+     "size_bytes": 4,
+     "note": "Confirmed identical offset independently in both pret pokefirered/include/global.h (0xF20 u32 encryptionKey) and pokebot-gen3 memory.py get_encryption_key()."
+    },
+    "confidence": "verified"
+   },
+   "badges": [
+    {
+     "badge": 1,
+     "event_flag_number": 2080,
+     "saveblock1_byte_offset": "0x0FE4",
+     "bit": 0
+    },
+    {
+     "badge": 2,
+     "event_flag_number": 2081,
+     "saveblock1_byte_offset": "0x0FE4",
+     "bit": 1
+    },
+    {
+     "badge": 3,
+     "event_flag_number": 2082,
+     "saveblock1_byte_offset": "0x0FE4",
+     "bit": 2
+    },
+    {
+     "badge": 4,
+     "event_flag_number": 2083,
+     "saveblock1_byte_offset": "0x0FE4",
+     "bit": 3
+    },
+    {
+     "badge": 5,
+     "event_flag_number": 2084,
+     "saveblock1_byte_offset": "0x0FE4",
+     "bit": 4
+    },
+    {
+     "badge": 6,
+     "event_flag_number": 2085,
+     "saveblock1_byte_offset": "0x0FE4",
+     "bit": 5
+    },
+    {
+     "badge": 7,
+     "event_flag_number": 2086,
+     "saveblock1_byte_offset": "0x0FE4",
+     "bit": 6
+    },
+    {
+     "badge": 8,
+     "event_flag_number": 2087,
+     "saveblock1_byte_offset": "0x0FE4",
+     "bit": 7
+    }
+   ],
+   "repel_step_count_var": {
+    "var_number": 32,
+    "saveblock1_offset": "0x1040",
+    "confidence": "verified"
+   },
+   "money_encryption_key": {
+    "present": true,
+    "saveblock2_offset": "0xF20",
+    "formula": "decrypted_value = stored_value XOR key (32-bit for money; low 16 bits of key for coins)"
+   },
+   "touch_menus": {
+    "source": "pret/pokefirered symbols branch, pokefirered_rev1.sym (FireRed Rev1 / BPRE r1)",
+    "confidence": "verified",
+    "note": "Touch conversion anchors. gWindows = 32 x 12B window structs (bg,tilemapLeft,tilemapTop,width,height,palette in TILES; battle menus draw in 20-row tilemap banks -- screen_y_tiles = tilemapTop % 20, bank selected by gBattle_BG0_Y: 0=msg 160=action 320=moves; verified live FR rev1 2026-07-16). gBattlerControllerFuncs holds THUMB pointers (bit0 set) -- mask before comparing to handler addrs.",
+    "gWindows": {
+     "address": "0x020204B4",
+     "size_bytes": 384
+    },
+    "gBattle_BG0_Y": {
+     "address": "0x02022976",
+     "size_bytes": 2
+    },
+    "gBattleCommunication": {
+     "address": "0x02023E82",
+     "size_bytes": 8
+    },
+    "gActionSelectionCursor": {
+     "address": "0x02023FF8",
+     "size_bytes": 4
+    },
+    "gMoveSelectionCursor": {
+     "address": "0x02023FFC",
+     "size_bytes": 4
+    },
+    "gBattlerInMenuId": {
+     "address": "0x02024004",
+     "size_bytes": 1
+    },
+    "gBattlerControllerFuncs": {
+     "address": "0x03004FE0",
+     "size_bytes": 16
+    },
+    "gNumberOfMovesToChoose": {
+     "address": "0x03004FF8",
+     "size_bytes": 1
+    },
+    "gActiveBattler": {
+     "address": "0x02023BC4",
+     "size_bytes": 1
+    },
+    "sTextPrinters": {
+     "address": "0x02020034",
+     "size_bytes": 1152
+    },
+    "gMain": {
+     "address": "0x030030F0",
+     "size_bytes": 1084
+    },
+    "gMapHeader": {
+     "address": "0x02036DFC",
+     "size_bytes": 28
+    },
+    "sMapNames": {
+     "address": "0x083F1D1C",
+     "size_bytes": 436
+    },
+    "gBattlerPartyIndexes": {
+     "address": "0x02023BCE",
+     "size_bytes": 8
+    },
+    "gObjectEventGraphicsInfoPointers": {
+     "address": "0x0839FE20",
+     "size_bytes": 608
+    },
+    "sObjectEventSpritePalettes": {
+     "address": "0x083A51C8",
+     "size_bytes": 152
+    },
+    "handler_choose_action": {
+     "address": "0x0802E44C",
+     "note": "battle player controller instance (nearest below choose_move)"
+    },
+    "handler_choose_move": {
+     "address": "0x0802EA24"
+    },
+    "battle_main_cb2": {
+     "address": "0x08011114",
+     "size_bytes": 116,
+     "symbol": "BattleMainCB2"
+    },
+    "main_callback2_off": 4,
+    "gBackupMapLayout": {
+     "address": "0x03005040",
+     "size_bytes": 12,
+     "symbol": "VMap"
+    },
+    "tile_encounter": {
+     "primary_count": 640,
+     "attr_size": 4,
+     "enc_shift": 24,
+     "enc_mask": 7,
+     "source": "pret pokefirered fieldmap.h metatile attribute layout (behavior 0-8, encounter type 24-26) + wild_encounter.c TILE_ENCOUNTER_LAND/WATER"
+    },
+    "text_printer_struct": {
+     "count": 32,
+     "stride": 36,
+     "active_off": 27,
+     "state_off": 28,
+     "wait_states": [
+      1,
+      2,
+      3
+     ],
+     "source": "pret include/text.h struct TextPrinter offset comments + RenderText state machine; stride cross-checked against the sym size (1152/32)",
+     "confidence": "verified live FR rev1 2026-07-17: wait parked at active=1 state=2, down-arrow anim at +0x15, one injected A cleared it"
+    },
+    "battle_windows": {
+     "msg": 0,
+     "action_prompt": 1,
+     "action_menu": 2,
+     "move_slots": [
+      3,
+      4,
+      5,
+      6
+     ],
+     "source": "live gWindows dump FR rev1 2026-07-16; pret battle window templates"
+    },
+    "start_menu": {
+     "start_cursor": {
+      "address": "0x020370F4",
+      "size_bytes": 1,
+      "symbol": "sStartMenuCursorPos"
+     },
+     "start_num": {
+      "address": "0x020370F5",
+      "size_bytes": 1,
+      "symbol": "sNumStartMenuItems"
+     },
+     "start_order": {
+      "address": "0x020370F6",
+      "size_bytes": 9,
+      "symbol": "sStartMenuOrder"
+     },
+     "start_win": {
+      "address": "0x0203ABE0",
+      "size_bytes": 1,
+      "symbol": "sStartMenuWindowId"
+     },
+     "start_cb": {
+      "address": "0x020370F0",
+      "size_bytes": 4,
+      "symbol": "sStartMenuCallback"
+     },
+     "start_cb_input": {
+      "address": "0x0806F294",
+      "size_bytes": 276,
+      "symbol": "StartCB_HandleInput"
+     },
+     "source": "pret start_menu.c statics (FireRed sStartMenu* / Emerald sCurrentStartMenuActions+sNumStartMenuActions); sStartMenuWindowId is the gWindows index of the drawn list, sNum* the row count, cursor the highlighted row",
+     "confidence": "addresses sym-verified; live detector + row geometry NOT yet device-verified (P3, unarmed)"
+    },
+    "menu_struct": {
+     "menu": {
+      "address": "0x0203ADE4",
+      "size_bytes": 12,
+      "symbol": "sMenu"
+     },
+     "yesno_win": {
+      "address": "0x0203ADF3",
+      "size_bytes": 1,
+      "symbol": "sYesNoWindowId"
+     },
+     "cursor_off": 2,
+     "min_off": 3,
+     "max_off": 4,
+     "windowid_off": 5,
+     "columns_off": 9,
+     "rows_off": 10,
+     "source": "pret src/menu.c struct Menu offset layout, gated on the .sym size == 0x0C (fail-closed on mismatch). Shared 2D menu behind yes/no + multichoice; yesno_win names the yes/no window specifically",
+     "confidence": "struct offsets from decomp source, size-cross-checked; live detector NOT yet device-verified (P3, unarmed)"
+    }
+   }
+  }
+ },
+ "structs": {
+  "boxmon100": {
+   "total_size_bytes": 100,
+   "source": "pret pokeemerald/include/pokemon.h struct BoxPokemon + pret global comments; cross-checked against Bulbapedia Pokemon data structure (Generation III) 2026-07-16 fetch (identical byte offsets)",
+   "unencrypted_header_0x00_to_0x1F": {
+    "personality_value_PID": {
+     "offset": "0x00",
+     "size_bytes": 4,
+     "type": "u32"
+    },
+    "original_trainer_id_OTID": {
+     "offset": "0x04",
+     "size_bytes": 4,
+     "type": "u32",
+     "note": "low 16 bits = trainer_id (public TID), high 16 bits = secret_id (SID)"
+    },
+    "nickname": {
+     "offset": "0x08",
+     "size_bytes": 10,
+     "encoding": "Gen3 proprietary character table, terminated by 0xFF"
+    },
+    "language": {
+     "offset": "0x12",
+     "size_bytes": 1,
+     "values": {
+      "1": "Japanese",
+      "2": "English",
+      "3": "French",
+      "4": "Italian",
+      "5": "German",
+      "7": "Spanish"
+     }
+    },
+    "flags_byte": {
+     "offset": "0x13",
+     "size_bytes": 1,
+     "bits": {
+      "bit2 (0b0100)": "is_egg (also cross-checked against isEgg bit inside the encrypted Misc substructure, offset 72-76 decrypted, bit30)"
+     }
+    },
+    "ot_name": {
+     "offset": "0x14",
+     "size_bytes": 7,
+     "encoding": "same Gen3 character table"
+    },
+    "markings": {
+     "offset": "0x1B",
+     "size_bytes": 1,
+     "bits": {
+      "0": "Circle",
+      "1": "Square",
+      "2": "Triangle",
+      "3": "Heart"
+     }
+    },
+    "checksum": {
+     "offset": "0x1C",
+     "size_bytes": 2,
+     "type": "u16",
+     "algorithm": "sum all 48 bytes of (decrypted) substructure data as u16 words and take low 16 bits; if mismatch after decryption, the Pokemon data is being written concurrently -- re-read next frame."
+    },
+    "unused_padding": {
+     "offset": "0x1E",
+     "size_bytes": 2
+    }
+   },
+   "encrypted_data_0x20_to_0x4F": {
+    "total_size_bytes": 48,
+    "xor_key": "personality_value XOR original_trainer_id (full 32-bit value, applied to each 32-bit word of the 48-byte region; equivalently each 16-bit half-word XORed with the corresponding 16-bit half of the key repeating)",
+    "block_order_selector": "personality_value MOD 24 selects a row in block_permutations below; that row gives the ON-DISK order of the 4 logical 12-byte substructures (0=Growth, 1=Attacks, 2=EVs, 3=Misc)",
+    "substructure_logical_layout_after_reordering_to_canonical_GROWTH_ATTACKS_EVS_MISC_order": {
+     "growth_substruct0_local_0x00_0x0B": {
+      "species": {
+       "local_offset": "0x00",
+       "size_bytes": 2,
+       "type": "u16",
+       "note": "this is the Gen3 INTERNAL species index, see species_internal_to_national_dex_map"
+      },
+      "held_item": {
+       "local_offset": "0x02",
+       "size_bytes": 2,
+       "type": "u16"
+      },
+      "experience": {
+       "local_offset": "0x04",
+       "size_bytes": 4,
+       "type": "u32"
+      },
+      "pp_bonuses": {
+       "local_offset": "0x08",
+       "size_bytes": 1,
+       "note": "2 bits per move slot (moves 1-4), value = number of PP Ups used on that move"
+      },
+      "friendship": {
+       "local_offset": "0x09",
+       "size_bytes": 1
+      },
+      "unused_filler": {
+       "local_offset": "0x0A",
+       "size_bytes": 2
+      }
+     },
+     "attacks_substruct1_local_0x0C_0x17": {
+      "moves": {
+       "local_offset": "0x00",
+       "size_bytes": 8,
+       "note": "4x u16 move indices"
+      },
+      "pp": {
+       "local_offset": "0x08",
+       "size_bytes": 4,
+       "note": "4x u8 current PP remaining"
+      }
+     },
+     "evs_substruct2_local_0x18_0x23": {
+      "hpEV": {
+       "local_offset": "0x00"
+      },
+      "attackEV": {
+       "local_offset": "0x01"
+      },
+      "defenseEV": {
+       "local_offset": "0x02"
+      },
+      "speedEV": {
+       "local_offset": "0x03"
+      },
+      "spAttackEV": {
+       "local_offset": "0x04"
+      },
+      "spDefenseEV": {
+       "local_offset": "0x05"
+      },
+      "contest_cool": {
+       "local_offset": "0x06"
+      },
+      "contest_beauty": {
+       "local_offset": "0x07"
+      },
+      "contest_cute": {
+       "local_offset": "0x08"
+      },
+      "contest_smart": {
+       "local_offset": "0x09"
+      },
+      "contest_tough": {
+       "local_offset": "0x0A"
+      },
+      "contest_sheen_feel": {
+       "local_offset": "0x0B"
+      }
+     },
+     "misc_substruct3_local_0x24_0x2F": {
+      "pokerus": {
+       "local_offset": "0x00",
+       "size_bytes": 1,
+       "bits": "low nibble = days remaining, high nibble = strain id (0 = not infected)"
+      },
+      "met_location": {
+       "local_offset": "0x01",
+       "size_bytes": 1
+      },
+      "met_level_and_origins": {
+       "local_offset": "0x02",
+       "size_bytes": 2,
+       "bits": {
+        "metLevel": "bits 0-6 of the u16 at local 0x02",
+        "metGame": "bits 7-10 (1=Sapphire,2=Ruby,3=Emerald,4=FireRed,5=LeafGreen,15=Colosseum/XD)",
+        "pokeball": "bits 11-14 (poke ball item index used to catch it)",
+        "otGender": "bit 15"
+       }
+      },
+      "iv_egg_ability": {
+       "local_offset": "0x04",
+       "size_bytes": 4,
+       "type": "packed u32",
+       "bits": {
+        "hpIV": "bits 0-4",
+        "attackIV": "bits 5-9",
+        "defenseIV": "bits 10-14",
+        "speedIV": "bits 15-19",
+        "spAttackIV": "bits 20-24",
+        "spDefenseIV": "bits 25-29",
+        "isEgg": "bit 30",
+        "abilityNum": "bit 31 (0=ability slot 1, 1=ability slot 2, if the species has a second ability)"
+       }
+      },
+      "ribbons_and_obedience": {
+       "local_offset": "0x08",
+       "size_bytes": 4,
+       "type": "packed u32",
+       "source": "pret pokeemerald/include/pokemon.h struct PokemonSubstruct3, bytes 0x08-0x0B (verbatim bit layout)",
+       "bits": {
+        "coolRibbon": "byte0 bits 0-2 (3 bits, highest contest rank)",
+        "beautyRibbon": "byte0 bits 3-5",
+        "cuteRibbon": "byte0 bits 6-7 + byte1 bit0 (3 bits spanning the byte boundary)",
+        "smartRibbon": "byte1 bits 1-3",
+        "toughRibbon": "byte1 bits 4-6",
+        "championRibbon": "byte1 bit 7",
+        "winningRibbon": "byte2 bit0",
+        "victoryRibbon": "byte2 bit1",
+        "artistRibbon": "byte2 bit2",
+        "effortRibbon": "byte2 bit3",
+        "marineRibbon": "byte2 bit4 (never distributed)",
+        "landRibbon": "byte2 bit5 (never distributed)",
+        "skyRibbon": "byte2 bit6 (never distributed)",
+        "countryRibbon": "byte2 bit7 (Pokemon Festa 04/05)",
+        "nationalRibbon": "byte3 bit0 (Colosseum/XD purified Shadow Pokemon)",
+        "earthRibbon": "byte3 bit1 (Colosseum/XD Mt. Battle)",
+        "worldRibbon": "byte3 bit2 (Pokemon Festa 04/05)",
+        "unusedRibbons": "byte3 bits 3-6 (discarded in Gen4)",
+        "modernFatefulEncounter": "byte3 bit7 -- in R/S this bit does nothing (never set); in FRLG/Emerald this controls Mew/Deoxys obedience and fateful-encounter trade legality"
+       }
+      }
+     }
+    }
+   },
+   "party_only_extension_bytes_0x50_to_0x63": {
+    "note": "These 36 bytes only exist for the 6 in-party Pokemon structs (100 bytes total per party slot vs 80 bytes for boxed/PC storage Pokemon, which omit this section entirely). Confirmed via pokebot-gen3 pokemon.py: all of these properties check len(self.data) > 80 and fall back to recalculating from base stats/EXP for boxed mons.",
+    "status_condition": {
+     "offset": "0x50 (80)",
+     "size_bytes": 1,
+     "bits": "bits 0-2 = remaining sleep turns; bit3=poison, bit4=burn, bit5=freeze, bit6=paralysis (standard Gen3 status bitfield, StatusCondition.from_bitfield in pokebot-gen3); 0 = healthy"
+    },
+    "unknown_padding": {
+     "offset": "0x51-0x53 (81-83)",
+     "size_bytes": 3
+    },
+    "level": {
+     "offset": "0x54 (84)",
+     "size_bytes": 1,
+     "type": "u8"
+    },
+    "pokerus_remaining_unused_here": {
+     "offset": "0x55 (85)",
+     "size_bytes": 1,
+     "note": "unused/mail id in some contexts, not read by pokebot-gen3"
+    },
+    "current_hp": {
+     "offset": "0x56 (86)",
+     "size_bytes": 2,
+     "type": "u16"
+    },
+    "max_hp": {
+     "offset": "0x58 (88)",
+     "size_bytes": 2,
+     "type": "u16"
+    },
+    "attack": {
+     "offset": "0x5A (90)",
+     "size_bytes": 2,
+     "type": "u16"
+    },
+    "defense": {
+     "offset": "0x5C (92)",
+     "size_bytes": 2,
+     "type": "u16"
+    },
+    "speed": {
+     "offset": "0x5E (94)",
+     "size_bytes": 2,
+     "type": "u16"
+    },
+    "sp_attack": {
+     "offset": "0x60 (96)",
+     "size_bytes": 2,
+     "type": "u16"
+    },
+    "sp_defense": {
+     "offset": "0x62 (98)",
+     "size_bytes": 2,
+     "type": "u16"
+    }
+   }
+  },
+  "block_permutations": {
+   "description": "24-row table, indexed by (personality_value MOD 24), giving the on-disk substructure order as (Growth_pos, Attacks_pos, EVs_pos, Misc_pos) -- i.e. row[i] tells you which logical substructure (0=Growth,1=Attacks,2=EVs,3=Misc) occupies on-disk slot i.",
+   "source": "40Cakes/pokebot-gen3 modules/pokemon.py POKEMON_DATA_SUBSTRUCTS_ORDER (read verbatim, not paraphrased); matches the well-known community-documented Gen3 substructure permutation table (Bulbapedia Pokemon data substructures (Generation III)).",
+   "table": [
+    [
+     0,
+     1,
+     2,
+     3
+    ],
+    [
+     0,
+     1,
+     3,
+     2
+    ],
+    [
+     0,
+     2,
+     1,
+     3
+    ],
+    [
+     0,
+     3,
+     1,
+     2
+    ],
+    [
+     0,
+     2,
+     3,
+     1
+    ],
+    [
+     0,
+     3,
+     2,
+     1
+    ],
+    [
+     1,
+     0,
+     2,
+     3
+    ],
+    [
+     1,
+     0,
+     3,
+     2
+    ],
+    [
+     2,
+     0,
+     1,
+     3
+    ],
+    [
+     3,
+     0,
+     1,
+     2
+    ],
+    [
+     2,
+     0,
+     3,
+     1
+    ],
+    [
+     3,
+     0,
+     2,
+     1
+    ],
+    [
+     1,
+     2,
+     0,
+     3
+    ],
+    [
+     1,
+     3,
+     0,
+     2
+    ],
+    [
+     2,
+     1,
+     0,
+     3
+    ],
+    [
+     3,
+     1,
+     0,
+     2
+    ],
+    [
+     2,
+     3,
+     0,
+     1
+    ],
+    [
+     3,
+     2,
+     0,
+     1
+    ],
+    [
+     1,
+     2,
+     3,
+     0
+    ],
+    [
+     1,
+     3,
+     2,
+     0
+    ],
+    [
+     2,
+     1,
+     3,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     2,
+     3,
+     1,
+     0
+    ],
+    [
+     3,
+     2,
+     1,
+     0
+    ]
+   ]
+  },
+  "species_internal_to_national_dex_map": {
+   "description": "Index i = Gen3 INTERNAL species id (as stored in the Growth substructure species field, 0-411). Value = National Pokedex number. Index 0 is SPECIES_NONE (placeholder). Indices 1-251 map 1:1 to National Dex 1-251 (Kanto+Johto, no gap). Indices 252-276 (25 slots) are UNUSED/BLANK internal ids with no real species assigned in vanilla Gen3 -- reading one of these (only possible via corruption or ROM hacks) is undefined; the placeholder national_dex_number values pokebot-gen3s own species.json assigns them (387-411) do NOT correspond to real reachable Gen3 Pokemon, they look like an artifact of the data source spanning later generations, not an in-game mapping -- do not trust these 25 values as real dex numbers. Index 277 = Treecko = National Dex 252, i.e. the Hoenn dex begins at internal id 277. From 277 through roughly 405 the mapping is internal_id - 25 = national_dex (Treecko 277->252 ... Groudon 405->383), but the LAST SEVEN internal ids (406-411: Rayquaza, Latias, Latios, Jirachi, Deoxys, Chimecho) break this simple arithmetic rule -- they were appended to the internal SPECIES_ enum out of National Dex order during development (a well-known pret/vanilla-ROM quirk), so this table gives the exact verified value for every index rather than relying on the arithmetic shortcut past index 405.",
+   "source": "40Cakes/pokebot-gen3 modules/data/species.json, field national_dex_number, read programmatically (not hand-transcribed) to avoid transcription error across all 412 entries.",
+   "confidence": "verified for indices 0-405 and spot-checked for 406-411 against known Gen3 legendary dex numbers (Rayquaza=384, Latias=380, Latios=381, Jirachi=385, Deoxys=386, Chimecho=358) which all match; the 252-276 placeholder values are explicitly flagged UNVERIFIED/likely-meaningless above",
+   "map_internal_id_to_national_dex": [
+    151,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    158,
+    159,
+    160,
+    161,
+    162,
+    163,
+    164,
+    165,
+    166,
+    167,
+    168,
+    169,
+    170,
+    171,
+    172,
+    173,
+    174,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    182,
+    183,
+    184,
+    185,
+    186,
+    187,
+    188,
+    189,
+    190,
+    191,
+    192,
+    193,
+    194,
+    195,
+    196,
+    197,
+    198,
+    199,
+    200,
+    201,
+    202,
+    203,
+    204,
+    205,
+    206,
+    207,
+    208,
+    209,
+    210,
+    211,
+    212,
+    213,
+    214,
+    215,
+    216,
+    217,
+    218,
+    219,
+    220,
+    221,
+    222,
+    223,
+    224,
+    225,
+    226,
+    227,
+    228,
+    229,
+    230,
+    231,
+    232,
+    233,
+    234,
+    235,
+    236,
+    237,
+    238,
+    239,
+    240,
+    241,
+    242,
+    243,
+    244,
+    245,
+    246,
+    247,
+    248,
+    249,
+    250,
+    251,
+    387,
+    388,
+    389,
+    390,
+    391,
+    392,
+    393,
+    394,
+    395,
+    396,
+    397,
+    398,
+    399,
+    400,
+    401,
+    402,
+    403,
+    404,
+    405,
+    406,
+    407,
+    408,
+    409,
+    410,
+    411,
+    252,
+    253,
+    254,
+    255,
+    256,
+    257,
+    258,
+    259,
+    260,
+    261,
+    262,
+    263,
+    264,
+    265,
+    266,
+    267,
+    268,
+    269,
+    270,
+    271,
+    272,
+    273,
+    274,
+    275,
+    290,
+    291,
+    292,
+    276,
+    277,
+    285,
+    286,
+    327,
+    278,
+    279,
+    283,
+    284,
+    320,
+    321,
+    300,
+    301,
+    352,
+    343,
+    344,
+    299,
+    324,
+    302,
+    339,
+    340,
+    370,
+    341,
+    342,
+    349,
+    350,
+    318,
+    319,
+    328,
+    329,
+    330,
+    296,
+    297,
+    309,
+    310,
+    322,
+    323,
+    363,
+    364,
+    365,
+    331,
+    332,
+    361,
+    362,
+    337,
+    338,
+    298,
+    325,
+    326,
+    311,
+    312,
+    303,
+    307,
+    308,
+    333,
+    334,
+    360,
+    355,
+    356,
+    315,
+    287,
+    288,
+    289,
+    316,
+    317,
+    357,
+    293,
+    294,
+    295,
+    366,
+    367,
+    368,
+    359,
+    353,
+    354,
+    336,
+    335,
+    369,
+    304,
+    305,
+    306,
+    351,
+    313,
+    314,
+    345,
+    346,
+    347,
+    348,
+    280,
+    281,
+    282,
+    371,
+    372,
+    373,
+    374,
+    375,
+    376,
+    377,
+    378,
+    379,
+    382,
+    383,
+    384,
+    380,
+    381,
+    385,
+    386,
+    358
+   ]
+  },
+  "battle_type_flags_gBattleTypeFlags": {
+   "description": "32-bit bitfield read from gBattleTypeFlags (address given per-game above). Source: 40Cakes/pokebot-gen3 modules/battle_state.py class BattleType(Flag) -- read verbatim.",
+   "bits": {
+    "0x00000001": "Double (double battle)",
+    "0x00000002": "Link (link/multiplayer battle)",
+    "0x00000004": "IsMaster",
+    "0x00000008": "Trainer (set for ANY trainer battle; absence of this bit + no Safari/Roamer/Legendary bits = ordinary wild encounter)",
+    "0x00000010": "FirstBattle",
+    "0x00000020": "LinkInBattle",
+    "0x00000040": "Multi",
+    "0x00000080": "Safari",
+    "0x00000100": "BattleTower",
+    "0x00000200": "WallyTutorial",
+    "0x00000400": "Roamer (roaming legendary encounter)",
+    "0x00000800": "EReaderTrainer",
+    "0x00001000": "KyogreGroudon",
+    "0x00002000": "Legendary",
+    "0x00004000": "Regi",
+    "0x00008000": "TwoOpponents",
+    "0x00010000": "Dome",
+    "0x00020000": "Palace",
+    "0x00040000": "Arena",
+    "0x00080000": "Factory",
+    "0x00100000": "Pike",
+    "0x00200000": "Pyramid",
+    "0x00400000": "InGamePartner",
+    "0x00800000": "TowerLinkMulti",
+    "0x01000000": "Recorded",
+    "0x02000000": "RecordedLink",
+    "0x04000000": "TrainerHill",
+    "0x08000000": "SecretBase",
+    "0x10000000": "Groudon",
+    "0x20000000": "Kyogre",
+    "0x40000000": "Rayquaza",
+    "0x80000000": "RecordedIsMaster"
+   },
+   "practical_wild_vs_trainer_vs_double_detection": {
+    "is_wild": "Trainer bit (0x08) is clear AND value is nonzero (a fully-zero gBattleTypeFlags generally means not currently in a battle at all -- combine with the gMain.callback2 check below for a reliable in-battle flag)",
+    "is_trainer_battle": "Trainer bit (0x08) set",
+    "is_double_battle": "Double bit (0x01) set",
+    "is_double_battle_with_partner": "Double bit (0x01) AND InGamePartner bit (0x400000) both set"
+   }
+  }
+ },
+ "decode_notes": [
+  "SHINY RULE (Gen3+): shiny_value = TID XOR SID XOR PID_lo XOR PID_hi (PID_lo = low 16 bits of personality value, PID_hi = high 16 bits). A Pokemon is shiny if shiny_value < 8. Verified byte-for-byte in pokebot-gen3 pokemon.py (shiny_value / is_shiny properties) and matches the standard community formula (also on Bulbapedia).",
+  "XOR ENCRYPTION KEY for the 48-byte substructure block is personality_value XOR original_trainer_id, applied across the whole 48 bytes (as repeating 32-bit or 16-bit words depending on implementation -- pokebot-gen3 uses numpy to repeat the 32-bit key and decrypt the data as an array of u32 words). This is UNRELATED to the separate SaveBlock2 encryptionKey field used for money/coins -- do not confuse the two encryption schemes.",
+  "SAVE-BLOCK DMA-SHIFT / ASLR-LIKE BEHAVIOR: Emerald and FireRed/LeafGreen periodically relocate the live SaveBlock1/SaveBlock2 structs to a new EWRAM address as an anti-corruption measure. Only gSaveBlock1Ptr/gSaveBlock2Ptr (fixed IWRAM addresses) are stable. A correct reader must: (1) read the 4-byte pointer value at the fixed Ptr address every single poll, (2) treat a 0 value as game-not-loaded/no save, (3) add the desired field offset to whatever address was just read, never to a cached previous address. Ruby/Sapphire have NO such relocation -- gSaveBlock1/gSaveBlock2 are fixed static addresses in all versions checked.",
+  "PARTY DATA IS ALWAYS STATIC/NON-DMA-SHIFTED IN ALL THREE GAME GROUPS: gPlayerParty and gEnemyParty are separate live global variables from the SaveBlock1 on-disk copy of the party (SaveBlock1+0x238 in RSE / SaveBlock1+0x38 in FRLG) and are never subject to the pointer-relocation behavior above, in any of Ruby/Sapphire/Emerald/FireRed/LeafGreen. This means party reading logic can always use a single fixed address per (game, revision) with no pointer indirection required.",
+  "REGION QUIRK: In Ruby/Sapphire, gPlayerParty/gEnemyParty/gPlayerPartyCount live in IWRAM (0x0300xxxx). In Emerald and FireRed/LeafGreen they live in EWRAM (0x0202xxxx). Do not assume a fixed memory region across all three game groups when writing generic address-range validation logic.",
+  "mGBA / RetroArch MEMORY ADDRESSING: mGBA (both standalone with its scripting/memory-view API, and as a RetroArch core) exposes the GBA's real bus address space directly -- 0x02000000-0x0203FFFF for the 256KB EWRAM and 0x03000000-0x03007FFF for the 32KB IWRAM. All addresses in this document are already given as these real GBA bus addresses (as read straight out of the pret linker symbol tables), so they can be used directly with mGBA's memory-read API without any translation. If instead accessing via a libretro RetroArch frontend's READ_CORE_MEMORY / READ_CORE_RAM network command (used by some external tools), be aware some cores expose EWRAM starting at a 0-based offset (i.e. subtract 0x02000000) rather than the full bus address -- verify against a known symbol (e.g. read gStringVar1 and confirm it decodes as an empty/known string) before trusting an offset scheme.",
+  "SPECIES INDEX IS INTERNAL, NOT NATIONAL DEX: The species field inside the Growth substructure stores the Gen3-internal species id, which requires the species_internal_to_national_dex_map table (in structs) to convert to the familiar National Pokedex number. Internal ids 252-276 (25 slots) are unused placeholders with no valid species in vanilla ROMs.",
+  "POKEDEX SEEN BITFIELD HAS THREE COPIES that pokebot-gen3 cross-checks before trusting a bit: SaveBlock1 seen1, SaveBlock1 seen2 (both DEX_FLAGS_NO=52-byte redundant copies, at different offsets per game group -- see saveblock1_offsets.seen1_pokedex_bitfield / seen2_pokedex_bitfield), and the SaveBlock2 pokedex.seen bitfield (at SaveBlock2+0x18+0x44 = SaveBlock2+0x5C). A bit is only trusted as truly 'seen' if all three agree.",
+  "CHECKSUM VALIDATION: the 100-byte structure has its own 16-bit checksum (offset 0x1C, computed over the 48-byte encrypted region as decrypted u16/u32 words summed and folded to 16 bits). Because the game can be mid-write to a party slot when polled, a reader should verify this checksum and, on mismatch, retry on the next frame rather than surfacing corrupt data (this is exactly what pokebot-gen3's get_party() peek-then-retry logic does).",
+  "BADGES are ordinary event flags (FlagGet-style), not a dedicated struct -- BADGE01_GET..BADGE08_GET are just named entries in each game's event-flag table (numbers given per game in the badges array). Compute the SaveBlock1 byte via flags_base_offset + flag_number//8, and the bit via flag_number % 8.",
+  "REPEL uses the standard event-var mechanism (VarGet/VarSet), not a dedicated field -- REPEL_STEP_COUNT is looked up the same way any other script variable is: SaveBlock1 offset = vars_base_offset + (var_number * 2), read as a little-endian u16. A nonzero value means Repel-type steps are still active.",
+  "PLAYTIME lives in SaveBlock2 at a fixed offset that is IDENTICAL across all three game groups (0x0E hours as u16, 0x10 minutes as u8, 0x11 seconds as u8, 0x12 vblanks-since-last-second-tick as u8) -- confirmed directly from all three pret global.h headers (pokeruby, pokeemerald, pokefirered all declare playTimeHours at the same 0x0E offset in their respective SaveBlock2 structs). pokebot-gen3 itself does not read this field (it instead reads a separate live IWRAM frame counter symbol sPlayTimeCounterState purely to detect whether a game has started, not to display playtime) -- the SaveBlock2 offset above is sourced directly from the pret headers, not from pokebot-gen3.",
+  "DAYCARE differs meaningfully between Emerald and R/S/FRLG: Emerald's offspring_personality field is a full 32-bit value at SaveBlock1.daycare+0x118, while R/S and FRLG store only a 16-bit value at the same relative offset (+0x118) -- the step_counter byte is correspondingly shifted to +0x11C in Emerald vs +0x11A in R/S/FRLG. See each game's saveblock1_offsets.daycare field."
+ ],
+ "hack_notes": [
+  "Radical Red and Unbound are both built on Skeli789's Complete-Fire-Red-Upgrade (CFRU) engine lineage (Unbound specifically uses Skeli789's own fork/expansion 'Dynamic-Pokemon-Expansion', which is itself a CFRU derivative). Neither hack's own source is public in the same way as pret's decompilations, so nothing below is a direct verification of either hack's shipped binary -- it is inferred from the public CFRU engine source (include/pokemon.h) that both are known to be based on. Treat this section as a starting point for building hack-specific profiles later, not as verified addresses.",
+  "STRUCTURAL COMPATIBILITY: CFRU keeps the exact same 100-byte-per-mon / 4x12-byte-substructure / PID-mod-24-permutation / PID-XOR-OTID-key encryption scheme as vanilla FireRed. This means a reader built against vanilla FRLG offsets should still correctly decode species/moves/EVs/IVs/experience/friendship for CFRU-based hacks at the SAME byte offsets -- the core Pokemon data layout is unchanged.",
+  "FIELDS CFRU REPURPOSED within the same 12-byte substructures (verified via CFRU include/pokemon.h, NOT independently confirmed against Radical Red or Unbound binaries): PokemonSubstruct0's trailing 2-byte 'filler' (vanilla local offset 0x0A-0x0B) is split into a 'pokeball' byte and an 'unknown' byte. PokemonSubstruct3's bit 0x03/bit3 (blank/padding in vanilla) becomes a 'gigantamax' flag. 'abilityNum' is renamed 'hiddenAbility' (still a single bit) -- likely still selects between only 2 of the species' listed abilities at this layer, with any 3rd/hidden ability probably resolved via a separate species-data lookup rather than a 3rd struct bit, but this was NOT verified this session. The ribbon bitfield (local offset 0x08-0x0B of the Misc substruct) is heavily repurposed: several of the unused/never-distributed Gen3 ribbon bits (marineRibbon, landRibbon, skyRibbon, countryRibbon, nationalRibbon, earthRibbon, worldRibbon) are replaced with giftRibbon1-7, and the old 4-bit unusedRibbons + 1-bit modernFatefulEncounter are replaced by a 4-bit fatefulEncounter + 1-bit obedient.",
+  "SPECIES FIELD SIZE: CFRU's Growth substructure keeps 'species' as a plain u16 (not expanded to a wider type) -- since both Radical Red and Unbound need far more than 65535 species slots' worth of headroom is moot (Gen1-9 total is under 1100), a u16 species field is sufficient and no struct-size change was needed to widen it. This means the read offset/size for the species field is likely UNCHANGED from vanilla FRLG in these hacks, but this has not been directly confirmed against either hack's ROM.",
+  "RECOMMENDATION for building hack profiles later: since neither hack publishes a symbol table the way pret projects do, the practical approach is (1) confirm the hack's GBA header game code/title/checksum to auto-select a profile, (2) either find a community-maintained .sym/memory-map for that specific hack (some romhacking communities publish these, e.g. via the hack's Discord or a companion tool's config), or (3) treat vanilla FRLG Rev1 addresses as a starting hypothesis for gSaveBlock1Ptr/gSaveBlock2Ptr/gPlayerParty/gEnemyParty/gBattleTypeFlags/gBattleMons (since these hacks are ASM-patched on top of the FRLG binary rather than being ground-up rebuilds, the core engine globals frequently stay at or near the same addresses) and validate by reading a known field (e.g. player name, party count) before trusting it."
+ ],
+ "unverified_or_gaps": [
+  "Datacrystal cross-check requirement was only partially satisfiable: no Gen3 live-RAM-map page equivalent to the Gen1/Gen2 'RAM map' pages exists on datacrystal.tcrf.net as of 2026-07-16. Cross-validation was instead done via direct three-way agreement between (a) pret decompilation header source comments (independently fetched from pokeruby/pokeemerald/pokefirered), (b) 40Cakes/pokebot-gen3's independently-written Python decode logic, and (c) Bulbapedia's Pokemon data structure (Generation III) page for the 100-byte layout specifically. All three agreed on every offset checked.",
+  "Radical Red and Unbound exact live addresses/struct diffs are NOT verified against either hack's actual ROM/binary this session -- see hack_notes; this is explicitly flagged as inference from the public CFRU engine source they are both descended from, not a direct read of Radical Red or Unbound.",
+  "gBattleMons per-battler internal field offsets (beyond the top-level address and total size) were not enumerated -- the task only required the address to be addressable, which is provided per game, but a full BattlePokemon field-offset table (species/level/current HP/status2/etc. within each of the 4 battler slots) was not built out.",
+  "Ribbon bitfield bit-numbering (structs.boxmon100.encrypted_data...ribbons_and_obedience) was derived by us by combining pret's C bitfield declaration order with standard ARM/GCC bitfield packing rules (LSB-first, contiguous across the 32-bit word) -- this is a correct mechanical derivation from a verified primary source (the struct declaration itself), not a value independently found already-tabulated in a secondary source, so it carries slightly lower confidence than offsets that were read as literal numbers from a source. It matches community consensus for Gen3 ribbon decoding used by tools like PKHeX, but that consensus was not independently re-fetched this session to triple-confirm.",
+  "R/S vs Rev1 SaveBlock1 struct field offsets were pulled from pokeruby.sym / pokeruby_global.h (Ruby) and cross-checked address-identical against the Sapphire and Rev1 symbol tables; the Sapphire-specific and Rev1-specific pret global.h header files were not separately fetched and diffed line-by-line (only the Ruby header was read in full) -- given the identical addresses across all 4 R/S symbol tables, this is very low risk, but is technically a gap versus reading all four headers independently."
+ ]
+}

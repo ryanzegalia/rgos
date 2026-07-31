@@ -1,0 +1,15 @@
+# glowd.service - the light conductor (see glowd.py).
+# Owns all three LED channels: charge choreography on amber (breathe while charging,
+# calm glow when full, fade on unplug + plug/unplug haptics), battery health on the
+# upper window (absorbs ROCKNIX battery_led_status semantics), and the /run/glowd.cmd
+# notification FIFO. Kills the stock quirk daemon on start and re-kills on respawn.
+[Unit]
+Description=LED conductor: charge choreography, battery health, light notifications
+
+[Service]
+ExecStart=/usr/bin/python3 /storage/lowerdeck/glowd.py
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

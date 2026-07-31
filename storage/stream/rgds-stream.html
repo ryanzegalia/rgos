@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RG DS - Live</title>
+<style>
+  :root{
+    --red:#c41e1e; --red-glow:#ff3333; --red-dark:#8a1515;
+    --cream:#f5e6c8; --dim:#b4a58c;
+    --bg0:#0a0a0a; --bezel:#1a1614; --hinge:#0d0b0a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:
+      radial-gradient(1200px 700px at 50% -10%, #1c1413 0%, var(--bg0) 60%),
+      var(--bg0);
+    color:var(--cream);
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+    min-height:100%;
+    display:flex;flex-direction:column;align-items:center;
+    -webkit-font-smoothing:antialiased;
+  }
+  header{
+    width:100%;max-width:760px;
+    display:flex;align-items:center;gap:14px;
+    padding:18px 22px 10px;
+  }
+  .brand{display:flex;align-items:baseline;gap:10px;letter-spacing:.5px}
+  .brand b{font-weight:800;font-size:20px;color:var(--cream)}
+  .brand span{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:2.5px}
+  .live{
+    margin-left:auto;display:flex;align-items:center;gap:8px;
+    font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+    color:var(--dim);
+    border:1px solid #2a2220;border-radius:999px;padding:6px 13px;
+    background:#120e0d;
+  }
+  .live.on{color:#ffd9d9;border-color:var(--red-dark);box-shadow:0 0 0 1px var(--red-dark) inset}
+  .dot{width:9px;height:9px;border-radius:50%;background:#3a302e;transition:.3s}
+  .live.on .dot{background:var(--red-glow);box-shadow:0 0 10px 2px var(--red-glow);animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+  .clamshell{
+    margin:6px auto 26px;
+    width:min(92vw, 560px);
+    display:flex;flex-direction:column;align-items:center;
+    background:linear-gradient(180deg,#221b18,#161210);
+    border:1px solid #2c2320;border-radius:26px;
+    padding:18px 18px 22px;
+    box-shadow:0 30px 80px -30px #000, 0 0 0 1px #000 inset;
+  }
+  .panel{
+    position:relative;width:100%;aspect-ratio:4/3;
+    background:#000;border-radius:12px;overflow:hidden;
+    border:1px solid #050505;
+    box-shadow:0 0 0 6px var(--bezel), 0 0 0 7px #2c2320, 0 14px 30px -14px #000;
+  }
+  .panel video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+  .panel .tag{
+    position:absolute;left:10px;top:9px;z-index:3;
+    font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+    color:var(--dim);background:#000a;backdrop-filter:blur(4px);
+    padding:3px 9px;border-radius:6px;border:1px solid #ffffff14;
+  }
+  .panel .spinner{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    color:var(--dim);font-size:12px;letter-spacing:1px;z-index:2;background:#000;
+  }
+  .panel.live .spinner{display:none}
+  .hinge{
+    width:62%;height:16px;margin:10px 0;
+    border-radius:0 0 10px 10px;
+    background:linear-gradient(180deg,#2a2320,var(--hinge));
+    box-shadow:0 2px 6px -2px #000 inset, 0 1px 0 #38302c;
+    position:relative;
+  }
+  .hinge::before,.hinge::after{
+    content:"";position:absolute;top:4px;width:30px;height:7px;border-radius:4px;
+    background:#0b0908;box-shadow:0 1px 0 #2a221f;
+  }
+  .hinge::before{left:14px} .hinge::after{right:14px}
+
+  .controls{display:flex;gap:10px;margin-top:18px;align-items:center;flex-wrap:wrap;justify-content:center}
+  button{
+    font:inherit;font-size:13px;font-weight:600;letter-spacing:.3px;
+    color:var(--cream);background:#1d1614;border:1px solid #352a27;
+    padding:9px 16px;border-radius:10px;cursor:pointer;transition:.15s;
+  }
+  button:hover{border-color:var(--red-dark);background:#241a17}
+  button.primary{background:var(--red-dark);border-color:var(--red);color:#fff}
+  button.primary:hover{background:var(--red)}
+  .hint{color:var(--dim);font-size:12px;margin-top:14px;text-align:center;max-width:430px;line-height:1.5}
+  .hint b{color:var(--cream)}
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand"><b>RG&nbsp;DS</b><span>live stream</span></div>
+    <div class="live" id="livePill"><span class="dot"></span><span id="liveText">connecting</span></div>
+  </header>
+
+  <main class="clamshell">
+    <div class="panel" id="panelTop">
+      <span class="tag">Top</span>
+      <div class="spinner">waiting for signal</div>
+      <video id="vTop" autoplay muted playsinline></video>
+    </div>
+    <div class="hinge"></div>
+    <div class="panel" id="panelBot">
+      <span class="tag">Bottom + audio</span>
+      <div class="spinner">waiting for signal</div>
+      <video id="vBot" autoplay muted playsinline></video>
+    </div>
+
+    <div class="controls">
+      <button class="primary" id="btnAudio">Tap for audio</button>
+      <button id="btnSwap">Swap screens</button>
+      <button id="btnReconnect">Reconnect</button>
+    </div>
+    <div class="hint">Share <b>this browser tab</b> in Discord (Screen Share, pick this tab, turn on "Share tab audio").</div>
+  </main>
+
+<script>
+// WHEP signaling base. Behind Caddy (rgds.local) set window.RGDS_WHEP="" for same-origin;
+// standalone (served from the device's :8890) talk straight to mediamtx on :8889.
+const DEVICE = (typeof window.RGDS_WHEP === "string")
+  ? window.RGDS_WHEP
+  : (location.protocol+"//"+location.hostname+":8889");
+const PATHS = { top:"top", bottom:"bottom" };
+
+const pill=document.getElementById('livePill'), liveText=document.getElementById('liveText');
+let liveCount=0;
+function setLive(){ const on=liveCount>0; pill.classList.toggle('on',on); liveText.textContent = on?"live":"connecting"; }
+
+async function whep(videoEl, panelEl, path){
+  const pc=new RTCPeerConnection({iceServers:[], bundlePolicy:"max-bundle"});
+  const ms=new MediaStream();
+  pc.addTransceiver('video',{direction:'recvonly'});
+  pc.addTransceiver('audio',{direction:'recvonly'});
+  pc.ontrack=(e)=>{
+    ms.addTrack(e.track); videoEl.srcObject=ms;
+    try{ e.receiver.jitterBufferTarget=0; e.receiver.playoutDelayHint=0; }catch(_){ }
+  };
+  pc.onconnectionstatechange=()=>{
+    if(pc.connectionState==="connected"){ panelEl.classList.add('live'); liveCount++; setLive(); }
+    if(["failed","disconnected","closed"].includes(pc.connectionState)){ panelEl.classList.remove('live'); liveCount=Math.max(0,liveCount-1); setLive(); }
+  };
+  const offer=await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await new Promise(res=>{
+    if(pc.iceGatheringState==="complete") return res();
+    const t=setTimeout(res,1500);
+    pc.addEventListener('icegatheringstatechange',()=>{ if(pc.iceGatheringState==="complete"){clearTimeout(t);res();} });
+  });
+  const r=await fetch(DEVICE+"/"+path+"/whep",{method:"POST",headers:{"Content-Type":"application/sdp"},body:pc.localDescription.sdp});
+  if(!r.ok) throw new Error("WHEP "+r.status);
+  await pc.setRemoteDescription({type:"answer",sdp:await r.text()});
+  return pc;
+}
+
+let conns=[];
+async function connectAll(){
+  conns.forEach(c=>{try{c.close()}catch(_){ }}); conns=[]; liveCount=0; setLive();
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('live'));
+  try{
+    conns.push(await whep(document.getElementById('vTop'), document.getElementById('panelTop'), PATHS.top));
+    conns.push(await whep(document.getElementById('vBot'), document.getElementById('panelBot'), PATHS.bottom));
+  }catch(e){ liveText.textContent="offline"; }
+}
+
+const vBot=document.getElementById('vBot');
+document.getElementById('btnAudio').addEventListener('click',e=>{
+  vBot.muted=!vBot.muted;
+  e.target.textContent = vBot.muted ? "Tap for audio" : "Audio on";
+  e.target.classList.toggle('primary', vBot.muted);
+});
+document.getElementById('btnSwap').addEventListener('click',()=>{
+  const c=document.querySelector('.clamshell');
+  const t=document.getElementById('panelTop'), b=document.getElementById('panelBot');
+  if(t.nextElementSibling.classList.contains('hinge')) c.insertBefore(b,t); else c.insertBefore(t,b);
+});
+document.getElementById('btnReconnect').addEventListener('click',connectAll);
+
+connectAll();
+setInterval(()=>{ if(liveCount<2 && liveText.textContent!=="connecting") connectAll(); }, 8000);
+</script>
+</body>
+</html>
