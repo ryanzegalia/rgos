@@ -13,7 +13,8 @@
 #     which dodged the NDS filename-404 bug).
 #   * Credentials live in /storage/.config/lowerdeck/scrape.json (0600). devid/
 #     devpassword identify the APP -- rgOS builds must ship their OWN registered devid,
-#     never Knulli's (see plan). ssid/sspassword are the USER's own account.
+#     never Knulli's -- that is a release blocker, tracked in ROADMAP.md.
+#     ssid/sspassword are the USER's own account.
 #   * Resumable by construction: per-system attempted-sets under <roms>/.dlplay/
 #     artstudio/ mean a quota stop or reboot loses nothing -- press SCRAPE again and it
 #     continues. Locked slots (human picks) are never touched.

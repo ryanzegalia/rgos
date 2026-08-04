@@ -36,6 +36,18 @@ GLYPH = _rgba(_tk.T["dink1"])
 _ID_PATH = "/tmp/osd_toast.id"
 
 
+def _refresh_palette():
+    """Re-read the deck tokens (theme_tokens.T mutates in place on a deck switch). This
+    module now lives IMPORTED inside the catalog (2026-07-11 -- the per-press python
+    spawn was ~0.5s on this SoC), so import-time snapshots would go stale after a
+    retheme; compose() refreshes the globals instead."""
+    global PANEL, ACCENT, EMPTY, GLYPH
+    PANEL = _rgba(_tk.T["surface.ink.dim"], 0.93)
+    ACCENT = _rgba(_tk.T["accent"])
+    EMPTY = _rgba(_tk.T["line.dark"])
+    GLYPH = _rgba(_tk.T["dink1"])
+
+
 def _cairo_ext(c):
     """Bind the path primitives ra_toast doesn't use (arcs/lines for the pill + glyphs)."""
     P = ctypes.c_void_p
@@ -124,6 +136,7 @@ def _battery(c, cr, cx, cy, s):
 
 def compose(kind, value):
     """Return (w, h, straight-RGBA bytes) of the OSD pill."""
+    _refresh_palette()
     c = _cairo_ext(_cairo())
     surf = c.cairo_image_surface_create(_FMT_ARGB32, W, H)
     cr = c.cairo_create(surf)

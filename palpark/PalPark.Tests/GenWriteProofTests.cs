@@ -25,19 +25,15 @@ namespace PalPark.Tests;
 /// </summary>
 public class GenWriteProofTests
 {
-    static string FixtureDir => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../fixtures"));
-
     // A fixture of this generation that has, or can be given, a box mon (party mons get moved
     // into a box during Materialize).
     static string? FixtureForGen(int gen) =>
-        Directory.Exists(FixtureDir)
-            ? Directory.EnumerateFiles(FixtureDir).FirstOrDefault(f =>
-              {
-                  var l = SaveIO.Load(f);
-                  return l is not null && l.Sav.Generation == gen
-                      && (l.Sav.BoxData.Any(p => p.Species > 0) || l.Sav.PartyData.Any(p => p.Species > 0));
-              })
-            : null;
+        Fixtures.All().FirstOrDefault(f =>
+        {
+            var l = SaveIO.Load(f);
+            return l is not null && l.Sav.Generation == gen
+                && (l.Sav.BoxData.Any(p => p.Species > 0) || l.Sav.PartyData.Any(p => p.Species > 0));
+        });
 
     // Produce a save of `gen` with a box mon into `dir`, or null if this generation cannot be
     // materialized (no fixture and no blank template that round-trips) -> the test skips.
@@ -80,7 +76,7 @@ public class GenWriteProofTests
         return null; // Gen 7 (and any other) with no fixture: skip -> write path stays closed.
     }
 
-    [Theory]
+    [SkippableTheory]
     [InlineData(4)]
     [InlineData(5)]
     [InlineData(7)]
@@ -88,8 +84,9 @@ public class GenWriteProofTests
     {
         using var tmp = new TempPark();
         var mat = Materialize(gen, tmp.Dir);
-        if (mat is null) return; // skip: no save of this generation to prove
-        var (work, footer) = mat.Value;
+        Skip.If(mat is null, $"no Gen {gen} save in palpark/fixtures/ and none can be synthesized -- "
+                           + "nothing to prove, so the write path stays closed for this generation");
+        var (work, footer) = mat!.Value;
         var original = File.ReadAllBytes(work);
 
         using var db = Db.Open(tmp.Paths);
@@ -120,7 +117,7 @@ public class GenWriteProofTests
         Assert.Contains(afterWd.Sav.BoxData, p => p.Species > 0 && Bank.PresenceKeyOf(p) == monKey);
     }
 
-    [Theory]
+    [SkippableTheory]
     [InlineData(4)]
     [InlineData(5)]
     [InlineData(7)]
@@ -128,8 +125,8 @@ public class GenWriteProofTests
     {
         using var tmp = new TempPark();
         var mat = Materialize(gen, tmp.Dir);
-        if (mat is null) return; // skip
-        var (work, _) = mat.Value;
+        Skip.If(mat is null, $"no Gen {gen} save in palpark/fixtures/ and none can be synthesized");
+        var (work, _) = mat!.Value;
         var original = File.ReadAllBytes(work);
 
         using var db = Db.Open(tmp.Paths);

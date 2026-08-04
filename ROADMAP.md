@@ -28,9 +28,6 @@ These have to land before I'll hand anyone an image:
       ship. RGOS needs its own registered developer ID before any release.
 - [ ] **Image + OS-list hosting.** `rgos-channels.json` ships placeholder URLs and zeroed
       hashes on purpose; a release fills them in and hosts the image somewhere real.
-- [x] **The existing suite is green again** (72 checks). The stale expectations were real drift:
-      row kinds the model grew after the tests were written (actions, live info rows, typed
-      text), the governors becoming persist-only, and the sleep settings moving to Power.
 - [ ] **Tests that cover more than the easy parts.** Be clear about what today's suite is: 4
       files against 4 of the 84 modules under `storage/lowerdeck` -- the config parser, the
       settings model, the picker and the choice list. All pure logic, all off-device, and it
@@ -231,7 +228,8 @@ These have to land before I'll hand anyone an image:
 - Settings rows for the three DOS touch preferences. Left-handed grip, keep-controls-lit
   and strip icons all work and all read from system.cfg, but nothing in Settings writes
   them yet, so changing one means editing a file.
-- A cursor-parking cosmetic fix upstreamed to RetroArch (issue drafted, patch verified here).
+- A cursor-parking cosmetic fix to take upstream to RetroArch. The patch is verified here and
+  the issue is drafted (`patches/UPSTREAM-ISSUE-DRAFT.md`, 2026-07-10) but **not filed yet**.
 
 **Metadata pipeline**
 - Achievement guides currently trust a single best guide per game; the cross-guide
@@ -251,6 +249,9 @@ These have to land before I'll hand anyone an image:
 
 ## Done (highlights)
 
+- The test suite is green again (72 checks). The stale expectations were real drift: row
+  kinds the model grew after the tests were written (actions, live info rows, typed text),
+  the governors becoming persist-only, and the sleep settings moving to Power.
 - Dual-screen frontend live as the daily driver: touch catalog, top-screen now-playing,
   headless EmulationStation backend, boot animation with a held reveal, latency pass.
 - Release candidate image built from source: correct device tree at first boot, quiet boot,
@@ -260,7 +261,11 @@ These have to land before I'll hand anyone an image:
 - Wireless Transfer portal: ROM/save/BIOS drop, ports installer, art studio, one-button
   scraping -- all verified end-to-end on the device.
 - Pal Park engine + deck UI: vault, cross-game moves, loans, records, write-safety layer with
-  snapshots/rollback/integrity sentinel -- 55/55 tests, device-verified (sandbox saves).
+  snapshots/rollback/integrity sentinel. Device-verified against sandbox saves. The suite runs
+  on real saves, which are personal and therefore not in the repo, so what a clone reproduces
+  is 9 passed / 38 skipped: recovery, the guards, and a synthesized Gen 5 write-proof. Drop
+  your own saves into `palpark/fixtures/` and the skipped cases run -- with the set used here
+  that is 54 passed, 1 skipped (no boxed Poliwag in the Emerald save to exercise one crossing).
 - DOS surface fully live: keyboard/trackpad/combined modes, per-game hotkey strips
   (3,500+ games matched, hand-curated classics), on-device icon extraction, a curated
   ~110-game library -- required root-causing three RetroArch Wayland touch bugs.
@@ -270,7 +275,8 @@ These have to land before I'll hand anyone an image:
   auto-install engine verified end-to-end. `docs/PORTS.md` lists which ones and how far.
 - Metadata pipeline: 44k titles across 36 systems, a dozen enrichment phases (series,
   ratings, guides, cheats, speedrun times), nightly fail-closed export, weekly self-audit.
-- Voice search shipped on-device (offline, 86.9% title recognition).
+- Voice search on-device (offline). 86.9% title recognition measured at the matcher level;
+  one live spoken-mic test on the device is still owed.
 - Power stack: idle ladder, deep park, suspend/resume with display and audio self-heal.
 - Save mesh across devices with automatic format conversion where emulators disagree.
 

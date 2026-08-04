@@ -70,6 +70,19 @@ if caps_ok; then
   # SELF-HEAL the launch-wedge (ES alive on :1234 but a launch never spawned runemu): restart
   # essway (headless -> the on-screen catalog survives). 120s cooldown so a still-broken retry
   # can't loop-restart. After the restart the next tap launches cleanly on the fresh ES.
+  # L2-SEGV (2026-07-07): canary-independent EGL-wedge detection. The old signal was
+  # stock ES crash-looping with 'Could not initialize EGL' -- but a caps-answering
+  # backend (es_shim) hides that, and L1 then relaunches GL clients into the wedge
+  # forever. Detect the client SEGV loop itself early in boot -> compositor restart.
+  if [ "$(cut -d. -f1 /proc/uptime)" -lt 300 ] &&      [ "$(journalctl -b --since '90 sec ago' --no-pager 2>/dev/null | grep -c 'status=11/SEGV')" -ge 2 ]; then
+    nowts=$(date +%s); lastts=$(cat "$WEDGE_TS" 2>/dev/null || echo 0)
+    if [ $((nowts - lastts)) -ge 120 ]; then
+      echo "$nowts" > "$WEDGE_TS"
+      log "L2-SEGV: GL clients SEGV-looping early in boot -> compositor restart"
+      l2_restart
+      exit 0
+    fi
+  fi
   if launch_wedge; then
     nowts=$(date +%s); lastts=$(cat "$WEDGE_TS" 2>/dev/null || echo 0)
     if [ $((nowts - lastts)) -ge 120 ]; then
@@ -89,6 +102,20 @@ if caps_ok; then
     systemctl start lowerdeck-menu 2>/dev/null
     sleep 2
     bash /storage/lowerdeck/relaunch-catalog.sh >> "$LOG" 2>&1
+  else
+    # L1b -- DEVICE-WIDE TOP-SCREEN INVARIANT (generic, NOT per-game): when NO game is
+    # running, DSI-2 MUST show the lowerdeck-menu splash. ANY game/port that quit and left
+    # the top screen black or mis-tiled is self-healed here within one tick (~30s) -- no
+    # per-game code, nothing has to register. Gated on /runningGame so a legitimately
+    # fullscreen game on DSI-2 is never disturbed. Both windows are present (else branch),
+    # so this is the LIGHT re-tile (restore-topscreen.sh), not a catalog relaunch.
+    if curl -s --max-time 2 http://127.0.0.1:1234/runningGame 2>/dev/null | grep -q 'NO GAME RUNNING'; then
+      on_dsi2=$(echo "$tree" | python3 /storage/lowerdeck/dsi2_app.py 2>/dev/null)
+      if [ "$on_dsi2" != "lowerdeck-menu" ]; then
+        log "L1b INVARIANT: no game running but DSI-2='$on_dsi2' (!=lowerdeck-menu) -> restore-topscreen.sh"
+        bash /storage/lowerdeck/restore-topscreen.sh >> "$LOG" 2>&1
+      fi
+    fi
   fi
   exit 0
 fi

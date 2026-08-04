@@ -17,19 +17,22 @@ namespace PalPark.Tests;
 /// </summary>
 public class VaultTests
 {
-    static string FixtureDir => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../fixtures"));
-
-    public static IEnumerable<object[]> Fixtures()
+    /// <summary>One row per fixture save. When there are none it yields a single null row, so the
+    /// theory reports SKIPPED -- an empty MemberData set makes xunit fail the run instead.</summary>
+    public static IEnumerable<object?[]> FixtureSaves()
     {
-        if (!Directory.Exists(FixtureDir)) yield break;
-        foreach (var f in Directory.EnumerateFiles(FixtureDir).Where(SaveIO.LooksLikeSave))
-            yield return new object[] { f };
+        var any = false;
+        foreach (var f in Fixtures.Saves()) { any = true; yield return [f]; }
+        if (!any) yield return [null];
     }
 
-    [Theory]
-    [MemberData(nameof(Fixtures))]
-    public void GoldenRoundTrip_EnvelopeAndMonsPreserved_NormalizationIdempotent(string path)
+    [SkippableTheory]
+    [MemberData(nameof(FixtureSaves))]
+    public void GoldenRoundTrip_EnvelopeAndMonsPreserved_NormalizationIdempotent(string? savePath)
     {
+        Skip.If(savePath is null, "no saves in palpark/fixtures/ (personal saves, not in the repo)");
+        var path = savePath!;
+
         var original = File.ReadAllBytes(path);
         var loaded = SaveIO.Load(path);
         Assert.NotNull(loaded);
@@ -62,11 +65,10 @@ public class VaultTests
                 $"SAV3 export must be byte-identical for {Path.GetFileName(path)}");
     }
 
-    [Fact]
+    [SkippableFact]
     public void DepositThenWithdraw_MonReturnsIntact_SaveStaysLoadable()
     {
-        var fixture = Fixtures().Select(o => (string)o[0]).FirstOrDefault(HasBoxMon);
-        if (fixture is null) return; // treat as skip
+        var fixture = Fixtures.RequireSave(HasBoxMon, "a save with a box mon");
 
         using var tmp = new TempPark();
         var work = Path.Combine(tmp.Dir, Path.GetFileName(fixture));
@@ -96,13 +98,12 @@ public class VaultTests
         Assert.Equal("WITHDRAWN", (string)Db.Query(db, "SELECT state FROM vault_mon WHERE id=$id", ("$id", vaultId))[0]["state"]!);
     }
 
-    [Fact]
+    [SkippableFact]
     public void Census_IncludesPartyAsBoxMinusOne_DepositRefusesParty()
     {
         // Party mons are census/display inventory (box = -1); the write path stays box-only.
-        var fixture = Fixtures().Select(o => (string)o[0])
-            .FirstOrDefault(p => SaveIO.Load(p)?.Sav.PartyData.Any(m => m.Species > 0) == true);
-        if (fixture is null) return; // treat as skip
+        var fixture = Fixtures.RequireSave(
+            p => SaveIO.Load(p)?.Sav.PartyData.Any(m => m.Species > 0) == true, "a save with a party mon");
 
         using var tmp = new TempPark();
         var work = Path.Combine(tmp.Dir, Path.GetFileName(fixture));
@@ -122,11 +123,10 @@ public class VaultTests
         Assert.Contains("party", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
-    [Fact]
+    [SkippableFact]
     public void Deposit_FromHackNamedSave_StampsHackOrigin_AndLatchNeverDowngrades()
     {
-        var fixture = Fixtures().Select(o => (string)o[0]).FirstOrDefault(HasBoxMon);
-        if (fixture is null) return; // treat as skip
+        var fixture = Fixtures.RequireSave(HasBoxMon, "a save with a box mon");
 
         using var tmp = new TempPark();
         var work = Path.Combine(tmp.Dir,
@@ -182,11 +182,10 @@ public class VaultTests
     static string HackOriginOf(Microsoft.Data.Sqlite.SqliteConnection db, string vaultId) =>
         (string)Db.Query(db, "SELECT hack_origin FROM vault_mon WHERE id=$id", ("$id", vaultId))[0]["hack_origin"]!;
 
-    [Fact]
+    [SkippableFact]
     public void Rollback_RestoresExactPreImage()
     {
-        var fixture = Fixtures().Select(o => (string)o[0]).FirstOrDefault(HasBoxMon);
-        if (fixture is null) return; // treat as skip
+        var fixture = Fixtures.RequireSave(HasBoxMon, "a save with a box mon");
 
         using var tmp = new TempPark();
         var work = Path.Combine(tmp.Dir, Path.GetFileName(fixture));

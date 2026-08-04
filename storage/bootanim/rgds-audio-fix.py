@@ -5,14 +5,23 @@
 # overlaps WirePlumber's startup. WP can't acquire the rk817 card while aplay holds it, so it
 # leaves the card with NO active profile -> no sink -> everything plays into a Dummy/null output
 # (silent). ACP auto-profile is disabled on this build, so nothing re-asserts the profile.
-# This script waits for WP + the jingle to finish, sets the card's Pro Audio profile, makes the
-# resulting sink the default, drives the level to ~10% (and holds it), and maxes the mic gain.
+# This script waits for WP + the jingle to finish, sets the card profile, makes the resulting
+# sink the default, drives the level and holds it, and maxes the mic gain.
+#
+# 2026-07-11: profile switched Pro Audio -> HiFi + graph pinned to 44100 Hz.
+# HiFi gives a real stereo Speaker sink (playback_FL/FR); Pro Audio exposed raw AUX
+# channels, which WirePlumber auto-mapped DraStic onto -> crackle + wrong routing.
+# 44100 matches DraStic's SDL stream rate; DraStic paces emulation off the audio
+# clock, so a 48000 graph dragged games to ~92% speed. The jingle is unaffected
+# (raw ALSA, finishes before this script acts). Pro Audio remains the fallback if
+# a future build drops the HiFi profile.
 import json, subprocess, time, os, sys
 
 os.environ.setdefault("XDG_RUNTIME_DIR", "/var/run/0-runtime-dir")
 DEVNAME = "alsa_card._sys_devices_platform_sound_sound_card0"
-LEVEL = "0.10"             # linear sink volume (wpctl). A real 10% now the stream isn't also cutting
-                           # it -- the old 15%*15% double-attenuation read as silent.
+LEVEL = "0.70"             # linear sink volume (wpctl) for the HiFi Speaker sink -- matches the
+                           # level verified live 2026-07-11 (game SFX + music clean, no clipping).
+GRAPH_RATE = "44100"       # clock.force-rate; DraStic outputs 44100 and syncs speed to it.
 
 
 def sh(*a):
@@ -41,8 +50,9 @@ for _ in range(60):
         break
     time.sleep(0.5)
 
-# 3) find the rk817 card device id + its "Pro Audio" profile index
+# 3) find the rk817 card device id + profile indexes (HiFi preferred, Pro Audio fallback)
 dev_id = None
+hifi_idx = None
 pro_idx = None
 for o in dump():
     props = (o.get("info") or {}).get("props") or {}
@@ -50,25 +60,34 @@ for o in dump():
         dev_id = o.get("id")
         for p in ((o["info"].get("params") or {}).get("EnumProfile") or []):
             nm = (p.get("name", "") + " " + p.get("description", "")).lower()
-            if "pro" in nm:
+            if "hifi" in nm:
+                hifi_idx = p.get("index")
+            elif "pro" in nm:
                 pro_idx = p.get("index")
         break
 
 if dev_id is None:
     sys.exit(0)              # card not present yet - nothing to do (exit clean, never block boot)
-if pro_idx is None:
-    pro_idx = 1              # Off=0, Pro Audio=1 on this build
+profile_idx = hifi_idx if hifi_idx is not None else (pro_idx if pro_idx is not None else 1)
 
-sh("wpctl", "set-profile", str(dev_id), str(pro_idx))
+sh("wpctl", "set-profile", str(dev_id), str(profile_idx))
 time.sleep(1.5)              # let WP build the sink node from the new profile
 
-# 4) make the card's sink the default + drive the level to 15% and HOLD it there.
+# 4) make the card's sink the default + drive the level to LEVEL and HOLD it.
 def find_sink():
+    best = None
     for o in dump():
         props = (o.get("info") or {}).get("props") or {}
-        if props.get("media.class") == "Audio/Sink" and "pro-output" in (props.get("node.name", "")):
+        if props.get("media.class") != "Audio/Sink":
+            continue
+        name = props.get("node.name", "")
+        if "sound_card0" not in name:
+            continue
+        if "Speaker" in name:         # HiFi Speaker sink -- the preferred target
             return o.get("id")
-    return None
+        if "pro-output" in name or "HiFi" in name:
+            best = o.get("id")
+    return best
 
 
 # Set the default sink + drive the level to LEVEL and HOLD it. The conf default (0.5927 cubic =
@@ -89,7 +108,25 @@ if sid is not None:
         sh("wpctl", "set-volume", str(sid), LEVEL)
         time.sleep(1.5)
 
-# Persist the mic capture gain at max (+27 dB). The Pro Audio re-assert leaves the rk817 analog
+# Pin the graph rate LATE in boot with read-back verify: an early write races
+# pipewire's own settings registration and gets clobbered back to 0 (observed on
+# the first reboot 2026-07-11: profile+volume held, rate read '0'). A manual set
+# at steady state sticks, so retry-until-readback wins the race deterministically.
+def rate_pinned():
+    try:
+        out = subprocess.check_output(["pw-metadata", "-n", "settings", "0", "clock.force-rate"],
+                                      text=True, stderr=subprocess.DEVNULL)
+        return "'" + GRAPH_RATE + "'" in out
+    except Exception:
+        return False
+
+for _ in range(10):
+    sh("pw-metadata", "-n", "settings", "0", "clock.force-rate", GRAPH_RATE)
+    time.sleep(1.5)
+    if rate_pinned():
+        break
+
+# Persist the mic capture gain at max (+27 dB). The profile re-assert leaves the rk817 analog
 # capture PGA at 0 dB, so any recording comes back near-silent. (The on-device mic is too muffled
 # for speech recognition regardless, but keep the gain maxed so capture is at least at level.)
 sh("amixer", "-c", "0", "sset", "Mic Capture Gain", "15")

@@ -190,3 +190,127 @@ contains relative to the stock ROCKNIX base it forks.
   emulators disagree about save layouts.
 - Curated, fixed emulator cores. Save-state portability across devices and updates is the
   point; core choice is traded away for it.
+### Getting the repo ready to be read (2026-08-03)
+
+No firmware behaviour changed here. This is the pass that made the repo honest enough to hand
+to a stranger, done before anything was published rather than after someone found it.
+
+- **Provenance, properly.** The bottom-screen frontend is a fork of
+  [lowerdeck](https://github.com/bulzipke/lowerdeck) by bulzipke (GPL-2.0) -- now stated at the
+  top of `storage/lowerdeck/README.md` and credited with a URL in `ATTRIBUTIONS.md`, where it
+  previously had neither. That README was upstream's, describing hardware RGOS does not support
+  and a layout it does not have; it is rewritten to say what the fork actually changed.
+- **The two committed binaries are now credited.** `storage/bootanim/bootanim` is the prebuilt
+  player from [banim](https://github.com/shim80/banim) by shim80 (**GPL-3.0**), and
+  `libpixbufloader-bmp.so` is the stock gdk-pixbuf 2.42.10 BMP loader (**LGPL-2.1-or-later**).
+  Both shipped uncredited before. Also recorded: the boot jingle and animation are **original**
+  -- "DSi-style" is the feel, not the source, and no Nintendo audio is involved.
+- Missing credits added: pret/pokeemerald and pret/pokeruby (only pokefirered was listed),
+  No-Intro / Redump via Retool, and a pointer to the per-logo Wikimedia credits.
+- Copyright lines added to both `LICENSE` files, which carried none. lowerdeck's also records
+  that upstream portions remain upstream's.
+- **A disclosure about how this is built**, in `README.md`. It was one sentence; it now says
+  plainly that a large share of the code and most of the docs were written with AI assistance,
+  what was mine (design calls, and all the on-device testing), and what my actual background is.
+- Claims reconciled with the code: ports are 9-of-23 installable by file-drop, not "most";
+  Majora's Mask has no portal recipe despite the table saying so; voice search's 86.9% is a
+  matcher-level number and still owes a live mic test; the on-device setup wizard is designed
+  and **not built**, which matters because it is the documented fallback for Firefox, Safari and
+  every phone browser; `KNOWN-ISSUES.md` no longer contradicts itself about the Poketch map.
+- `docs/KNOWN-ISSUES.md` gained the one that was missing: **Wireless Transfer has no
+  authentication** -- while it runs, anyone on the network can read and write the card.
+- **Fixed: `061-retroarch-touchfix.sh` never reached the device.** It sat in a stray
+  `.config/autostart` copy under `storage/`, which `provision-rgds.sh` does not read; only
+  `storage/autostart/` is deployed. Moved there, stray copy dropped. The touchfix had been
+  silently absent from every provisioned card.
+- 34 files removed: a scraped forum thread, an internal work log that leaked build-rig details,
+  eight superseded DOS icon extractors, a byte-identical duplicate of the shipped voice index,
+  and nine collection logos that were the wrong franchise, broken, or vetoed-but-shipped.
+- `tools/` documented for the first time (`tools/README.md`) -- 20 scripts that a reader had no
+  way to tell apart from abandoned ones.
+
+### Code that only existed on my device (2026-08-04)
+
+- **`sleep-while-playing` was documented here and implemented nowhere in this repo.** The
+  in-game idle-suspend it describes needs an "activity clock" -- a watcher on every input node
+  that bumps `/run/last-input`, because a running game grabs the physical pad and gptokeyb
+  re-emits on its own uinput node. That code was written on 2026-07-12, lives in `pwrkeyd.py`,
+  and had never been committed. Nine files were in that state; all nine are now in.
+- The others: the L2-SEGV EGL-wedge detector and governor-restore backstop in `fe-watchdog.sh`
+  and `killgame.sh` (2026-07-07), the HiFi-profile / 44100 Hz rate-pinning rework in
+  `rgds-audio-fix.py` (2026-07-11), the sleep-presentation states in `glowd.py` (2026-07-12),
+  and smaller fixes in `osd_toast.py`, `ra_engine.py`, `relaunch-catalog.sh` and
+  `start_drastic_patched.sh`. +309 lines.
+- Found by hashing every tracked file against the live device instead of reading the repo alone.
+  Every previous pass checked the docs against the repo, so a feature documented here and
+  written only on the handheld was invisible to all of them. 9 files had drifted this way;
+  14 more differ the other way round (repo newer), which is just a device pending a re-provision.
+- **A second sweep found four more, in the blind spot of the first.** The first sweep compared
+  files that keep their name from repo to device. Anything `provision-rgds.sh` copies to a
+  *renamed* destination was skipped, and that is where the rest was hiding:
+  `screen-swap-patch.sh` had lost the instant-OSD push (2026-07-11) -- wrapper functions that
+  shadow `/usr/bin/volume` and `/usr/bin/brightness` so the pill appears the moment the key
+  lands instead of on the catalog's ~3Hz poll -- along with the OSD popup re-routing that stops
+  the popups stacking down the screen. Both live in `osd-push.snippet` and `osd-notify.sh`,
+  which existed **only** on the device and are now tracked and provisioned. `20-diiessaye-theme.sh`
+  had `max_render_time off` where the device (and the sway config this very script writes) had
+  `8`. `fe-watchdog.service` had lost its `[Install]` section.
+
+### Three scripts a clean clone was missing, and one it should not have deleted (2026-08-04)
+
+- **Fixed: `power-profiles.sh` and `restore-topscreen.sh` were referenced but never committed.**
+  `058-power-tier0.sh` appends a line sourcing `power-profiles.sh` into the shell profile, so a
+  clean install produced a login-time error and no per-system CPU frequency brackets at all.
+  `fe-watchdog.sh` calls `restore-topscreen.sh` to re-tile the top screen after a game quits --
+  the device-wide primitive every launcher cleanup routes through. Both existed only on my
+  handheld.
+- **Fixed: `dsi2_app.py` was deleted as an orphan while it was in active use.** It reads the sway
+  tree and reports which window owns the top screen; `fe-watchdog.sh` uses it for the "no game
+  running means the top screen must be the menu" invariant. It looked orphaned because the
+  *repo's* copy of `fe-watchdog.sh` was the stale one -- the reference only exists in the device
+  copy, which was not pulled in until later the same day. Without it that check reads an empty
+  string, decides the invariant is violated, and re-tiles on every pass. The drift is what made a
+  live file look dead.
+- **`docs/source-vs-dropin.md` now states what this repo does not ship** -- the generated art, the
+  DOS hotkey strips, the patched RetroArch binary, and `genome.tsv`, which comes from a separate
+  project of mine and cannot be produced from this one. That last is the biggest difference
+  between what my device does and what a clone does, and it was not written down anywhere.
+
+### A clean clone could not have provisioned a working device (2026-08-04)
+
+- **Fixed: nothing in the repo carried an execute bit.** Of 521 tracked files under `storage/`
+  and `image/`, git recorded exactly **one** as executable -- and it was a shared library, which
+  does not need it. 60 files that do need it (every autostart script, the whole bring-up chain,
+  the systemd-sleep hooks, and the `bootanim` binary) were recorded 0644. Found by actually
+  running `deploy.sh` from a Windows checkout for the first time: a filesystem with no POSIX
+  permission bits materialises the whole tree as 0644, `provision-rgds.sh` copies that faithfully
+  onto the device with `cp -a`, and `bootanim.service` died with status 126 (found, not
+  executable) on the next boot. The modes are now recorded in git, and `provision-rgds.sh`
+  re-asserts them on every run -- anything with a shebang or an ELF header gets `+x` -- so a
+  deploy from a machine that cannot represent the bit still lands a bootable device.
+- Most of the tree had been surviving this by accident: units invoke their scripts as
+  `sh <file>` or `python3 <file>`, which ignores the bit entirely. Only what systemd `exec`s
+  directly actually broke. The sleep hooks are the quiet case -- systemd skips a non-executable
+  hook **silently**, so that one would not have announced itself at all.
+
+### The bring-up chain, tracked at last (2026-08-04)
+
+- **The pieces that stand the frontend up are now in the repo.** `sway.service` and
+  `essway.service` turned out to be stock ROCKNIX units that ship with the base distro -- RGOS
+  never needed to carry them. What it *does* carry, and what was missing, is the one-line drop-in
+  that repoints essway at RGOS's own launcher, that launcher, and the compositor config:
+  `image/systemd/essway.service.d/override.conf`, `storage/lowerdeck/start_es_shim.sh`, and
+  `storage/.config/sway/config`. The sway config is the two-screen contract itself -- which
+  `app_id` lands on DSI-1 versus DSI-2, the Goodix touch-to-output mapping, `max_render_time 8`.
+  Nothing deployed `storage/.config/` at all, so `provision-rgds.sh` now lays the sway config too.
+  `docs/source-vs-dropin.md` walks the whole boot chain.
+- **The WirePlumber drop-ins are tracked and laid too, and one of them was never tracked at
+  all.** The repo's copy of `99-rgds-no-volume-restore.conf` was a superseded draft; the device
+  has been running a later revision since 2026-07-11 -- the one that fixes the volume model, so
+  streams stay at 1.0 and the sink is the single level control (defaulting *both* low is what
+  made the device silent once). `95-rgds-never-suspend.conf` was live on the device and in no
+  commit at all. Both pulled from the device; the provision step, which never copied
+  `storage/.config/` at all, now lays them.
+- Header-vs-behaviour drift swept across all 177 tracked modules. `palpark_view.py` still
+  described itself as "slice 1, READ-ONLY browse" with the send flow as future work, while
+  `_begin_send()` / `_emit_send()` / `_tap_send()` have been live for a while; rewritten.

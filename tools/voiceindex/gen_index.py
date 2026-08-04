@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Generate spoken-forms + aliases for every title via vLLM (qwen3.6:27b on the 5090).
+"""Generate spoken-forms + aliases for every title with a local LLM.
+
+Talks to a local chat-completions endpoint over HTTP (I ran it against vLLM serving a 27B
+model on my own machine). Nothing here is device-side: this is an offline build step, and the
+only thing that ships from it is the ~73 KB voiceindex.json.gz.
 
 Reads out/titles.json, asks the LLM for {spoken, aliases} per title, appends results
 to out/index_raw.jsonl (checkpointed: re-running SKIPS titles already done, so a crash

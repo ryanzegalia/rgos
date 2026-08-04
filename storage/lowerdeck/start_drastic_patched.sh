@@ -17,6 +17,7 @@ HIRES3D=$(get_setting hires_3d "${PLATFORM}" "${GAME}")
 THREADED3D=$(get_setting threaded_3d "${PLATFORM}" "${GAME}")
 FOLLOW3D=$(get_setting follow_3d_renderer "${PLATFORM}" "${GAME}")
 MICTHRESH=$(get_setting microphone_sensitivity "${PLATFORM}" "${GAME}")
+SHADER=$(get_setting shader "${PLATFORM}" "${GAME}")
 
 #load gptokeyb support files
 control-gen_init.sh
@@ -84,10 +85,35 @@ cd /storage/.config/drastic/
 
 $GPTOKEYB "drastic" -c "drastic.gptk" &
 # Fix actual touch inputs by replacing touch->mouse translation and add hw mic support
-export LD_PRELOAD="/usr/lib/libdrastouch.so"
+# RGOS 2026-07-02: libdrastouch-next.so = our build of ROCKNIX next-branch libdrastouch.c
+# (PR #2910/#2942 pixel shaders, PR #2985 LCD3X soften) + live shader switching via DSHOOK_SHADER_CTL.
+# 2026-07-11 SFX-pitch probe: rgstic-audioprobe.so logs SDL audio opens to
+# /tmp/rgstic-audioprobe.log; /tmp/rgstic_force_hz (if present) forces the rate.
+if [ -f /tmp/rgstic_force_hz ]; then
+  export RGSTIC_AUDIO_FORCE_HZ="$(cat /tmp/rgstic_force_hz)"
+fi
+export LD_PRELOAD="/storage/.config/drastic/rgstic-audioprobe.so:/storage/.config/drastic/rgstic.so:/storage/.config/drastic/libdrastouch-next.so"
 export SDL_TOUCH_MOUSE_EVENTS="0"
 # lowerdeck DS overlay: process INJECTED joystick events while our overlay holds focus
 export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS="1"
 export DSHOOK_MIC_THRESH="${MICTHRESH}"
+# Pixel shader (upstream semantics: get_setting shader nds <game> -> DSHOOK_SHADER).
+export DSHOOK_SHADER="${SHADER:-none}"
+# Live-switch control file: seeded with the launch value so a stale file from a
+# previous session can never override; the lowerdeck picker rewrites it mid-game.
+echo "${SHADER:-none}" > /tmp/dshook_shader
+export DSHOOK_SHADER_CTL="/tmp/dshook_shader"
+# Presented-FPS export (1Hz) for the lowerdeck now-playing view.
+rm -f /tmp/dshook_fps
+export DSHOOK_FPS_PATH="/tmp/dshook_fps"
+# Touch-latency instrumentation (RGOS 2026-07-02): one log line per tap with
+# evdev->dequeue->present deltas. Watches the real bottom panel plus the
+# touch_tap_inject.py uinput clone if it exists at launch (skip-fail). Costs
+# one non-blocking read per frame; log only grows when something taps.
+# NOTE: truncate, don't rm -- busybox rm segfaulted here twice (unexplained),
+# silently leaving stale records across launches.
+: > /tmp/dshook_latency.log
+export DSHOOK_LATENCY_PATH="/tmp/dshook_latency.log"
+export DSHOOK_TOUCH_DEV="${DSHOOK_TOUCH_DEV:-/dev/input/event2:/dev/input/event8}"
 ./drastic "$1"
 kill -9 $(pidof gptokeyb)

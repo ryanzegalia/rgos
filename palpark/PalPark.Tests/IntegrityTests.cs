@@ -8,18 +8,10 @@ namespace PalPark.Tests;
 /// Fixture-dependent like VaultTests; tests skip gracefully when fixtures are absent.</summary>
 public class IntegrityTests
 {
-    static string FixtureDir => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../fixtures"));
-
-    static string? FirstFixture() =>
-        Directory.Exists(FixtureDir)
-            ? Directory.EnumerateFiles(FixtureDir).FirstOrDefault(SaveIO.LooksLikeSave)
-            : null;
-
-    [Fact]
+    [SkippableFact]
     public void Sentinel_KnownSaveStopsParsing_WriteLocksAndLedgers_ThenSelfHealsStatus()
     {
-        var fixture = FirstFixture();
-        if (fixture is null) return; // treat as skip
+        var fixture = Fixtures.RequireSave(_ => true, "any save");
 
         using var tmp = new TempPark();
         var work = Path.Combine(tmp.Dir, Path.GetFileName(fixture));
@@ -53,11 +45,10 @@ public class IntegrityTests
         Assert.Equal(0L, (long)healed["writable"]!);
     }
 
-    [Fact]
+    [SkippableFact]
     public void TimeMachine_ArchivesOncePerContent_RingsOnChange()
     {
-        var fixture = FirstFixture();
-        if (fixture is null) return; // treat as skip
+        var fixture = Fixtures.RequireSave(_ => true, "any save");
 
         using var tmp = new TempPark();
         var work = Path.Combine(tmp.Dir, Path.GetFileName(fixture));

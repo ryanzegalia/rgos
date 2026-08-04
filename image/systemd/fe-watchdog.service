@@ -5,3 +5,6 @@ After=essway.service
 [Service]
 Type=oneshot
 ExecStart=/bin/bash /storage/lowerdeck/fe-watchdog.sh
+
+[Install]
+WantedBy=rocknix.target

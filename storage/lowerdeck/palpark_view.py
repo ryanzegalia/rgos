@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# PAL PARK deck -- the card's every Pokemon, visible (Pal Park P4 slice 1).
+# PAL PARK deck -- the card's every Pokemon, visible, and movable between saves.
 #
 # Bottom-screen SDL view following the SettingsView/AchievementsView contract
 # (no shared base class by design; the small text/draw helpers are duplicated).
 # Data comes from the on-demand bank service (palpark-cli serve on 127.0.0.1:8490,
 # started via palparkctl when the deck opens; idle-stops itself like dlplay).
-# Slice 1 was READ-ONLY browse. M2 adds the SEND flow (design K.3/D4): pick a mon ->
-# world map of save-towns -> the DARK customs declaration (structured decl, live knobs)
-# -> hold-to-send -> POST /api/execute (save-sha 409 guard re-plans automatically).
+#
+# Browse and the SEND flow are both live: pick a mon -> world map of save-towns -> the
+# DARK customs declaration (structured decl, live knobs) -> hold-to-send -> POST
+# /api/execute (save-sha 409 guard re-plans automatically). Entry point is _begin_send().
 
 import ctypes
 import json

@@ -1,0 +1,19 @@
+
+# --- lowerdeck instant OSD push (2026-07-11, injected by screen-swap-patch.sh step 2.6) ---
+# Wrapper functions SHADOW /usr/bin/volume + /usr/bin/brightness for every call site in
+# this daemon (repeat loop, FN combos, direct keys): apply, then push the fresh value to
+# the catalog's UDP cmd port (55357) so the OSD pill appears the moment the key lands
+# instead of on the catalog's ~3Hz system.cfg/backlight poll (which stays as fallback).
+osd_udp_push() {
+  local v="${2:-0}"
+  echo "{\"cmd\":\"osd\",\"kind\":\"${1}\",\"value\":${v}}" > /dev/udp/127.0.0.1/55357 2>/dev/null || true
+}
+volume() {
+  /usr/bin/volume "$@"
+  osd_udp_push volume "$(get_setting audio.volume)"
+}
+brightness() {
+  /usr/bin/brightness "$@"
+  osd_udp_push brightness "$(get_setting display.brightness)"
+}
+# --- end lowerdeck OSD push ---

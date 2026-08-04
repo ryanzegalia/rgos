@@ -9,6 +9,7 @@ export WAYLAND_DISPLAY=wayland-1
 # Bottom-screen-off guard: the catalog owns the wake path (first touch -> bl_power 0), so a
 # catalog restart while the bottom panel is dark would strand it dark. Re-light on relaunch.
 echo 0 > /sys/class/backlight/backlight0/bl_power 2>/dev/null
+echo 0 > /sys/class/backlight/backlight1/bl_power 2>/dev/null
 
 # MAKO-1 guard: /usr/bin/mako-notify (still referenced by the patched input_sense) rewrites
 # /storage/.config/mako/config with a bare built-in default when it runs -- which turns the

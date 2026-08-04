@@ -7,13 +7,6 @@ namespace PalPark.Tests;
 /// <summary>The two pre-write gates + vault backup (design sections 10/11/15).</summary>
 public class GuardTests
 {
-    static string FixtureDir => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../fixtures"));
-    static string? Fixture(string contains) =>
-        Directory.Exists(FixtureDir)
-            ? Directory.EnumerateFiles(FixtureDir).FirstOrDefault(f =>
-                Path.GetFileName(f).Contains(contains, StringComparison.OrdinalIgnoreCase))
-            : null;
-
     static (SqliteConnection db, ParkPaths paths, string work) Park()
     {
         var work = Path.Combine(Path.GetTempPath(), "palpark-guardtest-" + Guid.NewGuid().ToString("N")[..8]);
@@ -25,11 +18,10 @@ public class GuardTests
         return (Db.Open(paths), paths, work);
     }
 
-    [Fact]
+    [SkippableFact]
     public void LockedRegion_RefusesWriteOps_WithPlainSentence()
     {
-        var fx = Fixture("Emerald");
-        if (fx is null) return;
+        var fx = Fixtures.Require("Emerald");
         var (db, paths, work) = Park();
         var save = Path.Combine(work, Path.GetFileName(fx));
         File.Copy(fx, save);
@@ -41,11 +33,10 @@ public class GuardTests
         Assert.Contains("write-protected", ex.Message);
     }
 
-    [Fact]
+    [SkippableFact]
     public void RunningEmulator_RefusesWriteOps_AndSurfacesInSummaryHelper()
     {
-        var fx = Fixture("Emerald");
-        if (fx is null) return;
+        var fx = Fixtures.Require("Emerald");
         var (db, paths, work) = Park();
         var save = Path.Combine(work, Path.GetFileName(fx));
         File.Copy(fx, save);

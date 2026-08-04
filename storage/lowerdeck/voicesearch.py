@@ -134,7 +134,7 @@ def spoken_form(s):
     # ("Legend of Zelda, The - A Link to the Past"), while ScreenScraper (what the
     # device shows) writes it up front ("The Legend of Zelda : A Link..."). Drop the
     # comma-article suffix here so both naming styles converge to the same key --
-    # without this ~2/3 of device titles never match the index (voiceindex/RESUME.md).
+    # without this ~2/3 of device titles never matched the index at all.
     s = re.sub(r",\s*(the|an?)\b", "", s)
     s = _PAREN.sub(" ", s)
     s = s.replace("&", " and ")

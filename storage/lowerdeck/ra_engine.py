@@ -56,7 +56,7 @@ RC_CLIENT_ACHIEVEMENT_LIST_GROUPING_LOCK_STATE = 0
 RC_CLIENT_ACHIEVEMENT_UNLOCKED_HARDCORE = 1 << 1
 RC_API_SERVER_RESPONSE_CLIENT_ERROR = -1
 
-FRAME_HZ = 30.0                        # eval cadence (tuning knob; DS is 60fps)
+FRAME_HZ = 60.0                        # eval cadence (bench)
 RGSTIC_VERSION = "0.1"                 # numeric; RA User-Agent rule (semver, must increase)
 
 

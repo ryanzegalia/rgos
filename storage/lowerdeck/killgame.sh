@@ -40,3 +40,10 @@ sa=$(ps | awk '$NF=="drastic"' | wc -l)
 az=$(ps | awk '$NF=="azahar"' | wc -l)
 dol=$(ps | awk '$NF=="dolphin-emu-nog"' | wc -l)
 echo "killgame done: retroarch_procs=$ra drastic_procs=$sa azahar_procs=$az dolphin_procs=$dol  game=$(curl -s 127.0.0.1:1234/runningGame)"
+# governor restore backstop (2026-07-07): a SIGKILLed runemu chain never runs its own
+# CPU/GPU restores -> without this, quitting a performance-pinned game (e.g. NDS) leaves
+# the whole menu stuck at max clock. es_shim.py does the same on child exit; this covers
+# the case where the shim itself is down.
+( . /etc/profile.d/001-functions; . /etc/profile.d/099-freqfunctions
+  G=$(get_setting system.cpugovernor); [ -n "$G" ] && $G
+  GP=$(get_setting system.gpuperf); gpu_performance_level ${GP:-auto} ) 2>/dev/null

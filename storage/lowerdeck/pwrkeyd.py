@@ -36,6 +36,8 @@ SUSPEND_REFIRE_GUARD_S = 3.0
 MENU_TTL_S = 20.0
 RESUME_STAMP = "/run/last-resume"
 LID_STATE = "/run/lid.state"           # "open"/"closed" - read by glowd + suspend_magic + zz
+INPUT_STAMP = "/run/last-input"        # mtime = last human input ANYWHERE (feeds idle-suspend)
+INPUT_RESCAN_S = 5.0                   # /dev/input churn poll (gptokeyb's uinput pad at launch)
 EVIOCGSW = 0x8008451b                  # EVIOCGSW(8): current switch states, SW_LID = bit 0
 
 SWAY_ENV = dict(os.environ,
@@ -74,6 +76,20 @@ class Pwrkeyd:
         self.fd_pwr = os.open(pwr, os.O_RDONLY | os.O_NONBLOCK)
         self.fd_lid = os.open(lid, os.O_RDONLY | os.O_NONBLOCK) if lid else None
         log(f"watching power={pwr} lid={lid}")
+        # the activity clock (2026-07-12): watch EVERY other input node read-only and
+        # bump /run/last-input's mtime on any event. This is what lets in-game
+        # idle-suspend see pad activity: games EVIOCGRAB the physical pad (silencing our
+        # fd on that node), but gptokeyb re-emits on its own uinput node, which appears
+        # here on the next rescan. Touch, pad, virtual pads -- one clock for all of them.
+        self._own = {pwr, lid}          # handled by dedicated fds above
+        self._in_fds = {}               # path -> fd (all other event nodes)
+        self._in_rescan = 0.0
+        self._in_stamp = 0.0
+        try:
+            open(INPUT_STAMP, "a").close()
+        except OSError:
+            pass
+        self._rescan_inputs()
         # publish the CURRENT hinge position at startup (events only cover changes)
         closed = False
         if self.fd_lid is not None:
@@ -121,6 +137,66 @@ class Pwrkeyd:
         subprocess.Popen(["swaymsg", "output * power on"], env=SWAY_ENV,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+    def _rescan_inputs(self):
+        """(Re)open every /dev/input/event* (minus the power/lid nodes, which have their
+        own dedicated fds) read-only for the activity clock. Cheap: runs every 5s, only
+        touches nodes that appeared/vanished."""
+        try:
+            names = os.listdir("/dev/input")
+        except OSError:
+            return
+        want = set()
+        for n in names:
+            if n.startswith("event"):
+                p = f"/dev/input/{n}"
+                if p not in self._own:
+                    want.add(p)
+        for path in list(self._in_fds):
+            if path not in want:
+                try:
+                    os.close(self._in_fds.pop(path))
+                except OSError:
+                    self._in_fds.pop(path, None)
+        for path in want:
+            if path not in self._in_fds:
+                try:
+                    self._in_fds[path] = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+                except OSError:
+                    pass
+
+    def _stamp_input(self):
+        """Bump /run/last-input's mtime, at most once a second."""
+        now = time.monotonic()
+        if now - self._in_stamp < 1.0:
+            return
+        self._in_stamp = now
+        try:
+            os.utime(INPUT_STAMP, None)
+        except OSError:
+            try:
+                open(INPUT_STAMP, "w").close()
+            except OSError:
+                pass
+        self._present_awake("input")
+
+    def _present_awake(self, why):
+        """The single doorway back from PRESENTING AS ASLEEP (2026-07-12). /run/glowd.sleep
+        persists across resume so unattended wakes (recharge-blip RTC, charger events)
+        stay dark and silent; the first real human input lands here and restores the
+        whole sensory state together: flag cleared (glowd resumes painting within a
+        tick), pre-sleep volume back, panels on, catalog idle saver nudged. The >5s age
+        guard means we never race the suspend pipeline that JUST raised the flag."""
+        try:
+            if time.time() - os.path.getmtime("/run/glowd.sleep") < 5.0:
+                return
+            os.unlink("/run/glowd.sleep")
+        except OSError:
+            return
+        log(f"present awake ({why})")
+        self._restore_volume()
+        self.screens_on()
+        self._ping_idle_wake()
+
     @staticmethod
     def _write_lid_state(closed):
         try:
@@ -129,11 +205,37 @@ class Pwrkeyd:
         except OSError:
             pass
 
+    @staticmethod
+    def _restore_volume():
+        """Closed-lid etiquette partner to the sleep hook: the device SLEEPS with
+        Master muted so charger blip-wakes stay silent; the hinge opening is the
+        signal that a human wants sound back. Covers both lid-open-from-suspend
+        (wins the race where the sleep hook read a stale 'closed') and lid-open
+        during a blip's 2s awake window (no suspend cycle between)."""
+        try:
+            with open("/run/master.premute") as f:
+                vol = f.read().strip() or "100"
+        except OSError:
+            vol = "100"
+        subprocess.Popen(["amixer", "-c", "0", "-M", "set", "Master", f"{vol}%"],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
     def just_resumed(self):
         try:
             return (time.time() - os.path.getmtime(RESUME_STAMP)) < WAKE_SWALLOW_S
         except OSError:
             return False
+
+    def _ping_idle_wake(self):
+        """Tell the catalog a human woke the device (power press / lid open) so the idle
+        saver relights instantly -- the wake press itself is swallowed and never reaches
+        the catalog's own input drain."""
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.sendto(json.dumps({"cmd": "idle-wake"}).encode(), ("127.0.0.1", 55357))
+            s.close()
+        except OSError:
+            pass
 
     def do_suspend(self, why):
         now = time.time()
@@ -202,6 +304,7 @@ class Pwrkeyd:
             if self.swallow_press:
                 log("wake press swallowed")
                 self.haptic("wake")   # power-button wake gets the same instant heartbeat
+                self._ping_idle_wake()
                 return
             self.down_ts = now
             self.menu_shown_for_press = False
@@ -237,6 +340,8 @@ class Pwrkeyd:
         else:                                              # opened
             log("lid opened")
             self._write_lid_state(False)
+            self._restore_volume()
+            self._ping_idle_wake()
             self.screens_on()
             # the wake heartbeat fires HERE, within ms of the hinge -- reassurance during
             # the black-screen gap, not a doorbell after the door is already open
@@ -263,8 +368,9 @@ class Pwrkeyd:
                 self._open_swaynag()
 
     def run(self):
-        fds = [self.fd_pwr] + ([self.fd_lid] if self.fd_lid is not None else [])
+        own = [self.fd_pwr] + ([self.fd_lid] if self.fd_lid is not None else [])
         while True:
+            fds = own + list(self._in_fds.values())
             try:
                 ready, _, _ = select.select(fds, [], [], 0.1)
             except InterruptedError:
@@ -274,12 +380,28 @@ class Pwrkeyd:
                     buf = os.read(fd, EVENT_SZ * 16)
                 except (BlockingIOError, InterruptedError):
                     continue
+                except OSError:                       # node vanished (game quit its uinput)
+                    for p, f2 in list(self._in_fds.items()):
+                        if f2 == fd:
+                            self._in_fds.pop(p, None)
+                            try:
+                                os.close(f2)
+                            except OSError:
+                                pass
+                    continue
+                self._stamp_input()                   # ANY event on ANY node = activity
+                if fd not in own:
+                    continue                          # activity clock only; no key handling
                 for off in range(0, len(buf) - EVENT_SZ + 1, EVENT_SZ):
                     _, _, etype, code, value = struct.unpack_from(EVENT_FMT, buf, off)
                     if etype == EV_KEY and code == KEY_POWER:
                         self.on_power(value)
                     elif etype == EV_SW and code == SW_LID and fd == self.fd_lid:
                         self.on_lid(value)
+            now = time.monotonic()
+            if now - self._in_rescan >= INPUT_RESCAN_S:
+                self._in_rescan = now
+                self._rescan_inputs()
             self.tick()
 
 

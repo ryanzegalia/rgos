@@ -136,12 +136,19 @@ ScreenScraper is the one account that isn't really optional: RGOS ships its own 
 `devid`, but each user signs in with their own account, because the no-account free tier is
 throttled down to nearly useless.
 
-## The on-device wizard (the fallback)
+## The on-device wizard (the fallback) -- DESIGNED, NOT BUILT
 
-Anyone who skips the web page sets up the same fields on the RG DS's own screens with the
-on-screen keyboard, written to `/storage/rgos-setup.conf` -- which the same first-boot reader
-picks up. One reader, two ways to feed it. It's the same shape as the dev flow's
-`provision-rgds.sh`: drop a config, lay the files.
+**This does not exist yet.** It is the intended fallback for anyone whose browser lacks the
+File System Access API -- Firefox, Safari, and every phone browser -- so it matters, and until
+it lands those users have to write `/storage/rgos-setup.conf` onto the card by hand.
+
+The design: the same fields, set on the RG DS's own screens with the on-screen keyboard, written
+to `/storage/rgos-setup.conf` -- which the same first-boot reader already picks up. One reader,
+two ways to feed it. It's the same shape as the dev flow's `provision-rgds.sh`: drop a config,
+lay the files.
+
+The read side is real -- `image/firstboot/rgos-firstboot.sh` already looks for the file on the
+FAT boot partition and falls back to `/storage`. Only the writer is missing.
 
 ## End to end
 

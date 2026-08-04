@@ -353,6 +353,62 @@ class Glowd:
                 return
         self.amber.set(int(self._amber_level(now) * self.bri))
 
+    # ---------- suspend hold ----------
+    _SLEEP_FLAG = "/run/glowd.sleep"   # raised first thing in the sleep hook pre, cleared in post
+    _EMBER_RAW = 70                    # matches zz-goodnight's parked ember (visible through shell)
+    _sleep_next = 0.0
+    _sleeping = False
+
+    def _ember_now(self):
+        """Goodnight amber: ember only while ACTIVELY charging -- a full pack (or no
+        charger) sleeps dark. The recharge-blip RTC re-runs the park every ~15min of
+        suspended charging, so 'charged -> light off' happens within one blip."""
+        return self._EMBER_RAW if (self.plugged and self.status == "Charging") else 0
+
+    def _sleep_held(self, now):
+        """True while the device PRESENTS AS ASLEEP (2026-07-12). Raised first thing in
+        the sleep hook's pre; persists across resume until pwrkeyd sees a real human
+        input (_present_awake) -- so unattended wakes (recharge-blip RTC, charger events)
+        stay visually dark. Also fixes the ember race: glowd stays ALIVE for a beat after
+        the sleep hooks finish (kernel freezer is the LAST step), so without this hold
+        the 10Hz breath repaint overwrote zz-goodnight's parked ember and the freeze
+        landed at a random breath phase (trough = 'charging but dark', caught live)."""
+        if now < self._sleep_next:
+            return self._sleeping
+        self._sleep_next = now + 0.2
+        held = os.path.exists(self._SLEEP_FLAG)
+        if held and not self._sleeping:
+            self.green.set(0)
+            self.red.set(0)
+            self.amber.set(self._ember_now())
+            log(f"sleep hold: parked (plugged={self.plugged}, status={self.status})")
+        elif not held and self._sleeping:
+            self.green.last = self.red.last = self.amber.last = None   # hooks wrote behind us
+            log("sleep hold: released")
+        self._sleeping = held
+        return held
+
+    def _paint_sleep(self, now):
+        """Hands-off painting during the hold: pulse overlays (save-state wink, warnings)
+        still speak through the shell; everything else stays parked at goodnight. Repaints
+        the base each tick (cache-gated, so no PWM churn) -- during a recharge blip
+        _read_power refreshes status, so Full flips the ember off right here."""
+        if self.pulse:
+            lvl = self._pulse_level(now)
+            if lvl is None:
+                self.pulse = None
+            elif self.pulse["win"] == "upper":
+                c = self.pulse["color"]
+                self.green.set(int(lvl * self.bri) if c == "green" else 0)
+                self.red.set(int(lvl * self.bri) if c == "red" else 0)
+                return
+            else:
+                self.amber.set(int(lvl * self.bri))
+                return
+        self.green.set(0)
+        self.red.set(0)
+        self.amber.set(self._ember_now())
+
     # ---------- stock daemon guard ----------
     def _guard(self, now):
         if now < self._guard_next:
@@ -378,6 +434,10 @@ class Glowd:
             self._invalidate_caches(now)
             self._read_power(now)
             self._drain_fifo(now)
+            if self._sleep_held(now):
+                self._paint_sleep(now)   # suspend pipeline running: park + pulses only
+                time.sleep(TICK)
+                continue
             self._guard(now)
             self._paint_upper(now)
             self._paint_lower(now)

@@ -79,3 +79,11 @@ gee-bee
 bleach
 robotron
 michael-jackson
+# 2026-07-31 visual QA of all 162 shipped logos (contact-sheet render, every file looked at).
+# Root cause of the wrong-entity class: Commons search matched a SUBSTRING of the franchise
+# name -- "Bleach" -> "Bleacher Report", "Contra" -> "Contra flow cycle lane". A whole-word
+# test would not have caught Contra; only looking at the image does.
+contra
+ghostbusters
+top-gear
+grand-theft-auto

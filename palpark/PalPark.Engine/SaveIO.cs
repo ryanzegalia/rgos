@@ -34,7 +34,7 @@ public static class SaveIO
         return new LoadedSave(sav, data, path, DisplayVersion(sav, path));
     }
 
-    /// <summary>FatterDex's FRLG disambiguation: PKHeX can't tell FR from LG by bytes alone;
+    /// <summary>FRLG disambiguation: PKHeX can't tell FR from LG by bytes alone;
     /// normalize the filename and trust it for display.</summary>
     static string DisplayVersion(SaveFile sav, string path)
     {

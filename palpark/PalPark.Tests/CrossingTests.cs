@@ -13,25 +13,18 @@ namespace PalPark.Tests;
 /// </summary>
 public class CrossingTests
 {
-    static string FixtureDir => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../fixtures"));
-    static string? Fixture(string contains) =>
-        Directory.Exists(FixtureDir)
-            ? Directory.EnumerateFiles(FixtureDir).FirstOrDefault(f => Path.GetFileName(f).Contains(contains, StringComparison.OrdinalIgnoreCase))
-            : null;
-
     static PKM? FirstBoxMon(string path)
     {
         var l = SaveIO.Load(path);
         return l?.Sav.BoxData.FirstOrDefault(p => p.Species > 0);
     }
 
-    [Fact]
+    [SkippableFact]
     public void Gen2ToGen4_ReExpression_IsLegal()
     {
         // First ReExpress against a SAV4 target ever ran on device 2026-07-07 and threw
         // ArgumentOutOfRange(Parameter 'Version') -- SAV4.Version is a composite lump.
-        var crystal = Fixture("Crystal Version"); var pearl = Fixture("Pearl Version");
-        if (crystal is null || pearl is null) return;
+        var crystal = Fixtures.Require("Crystal Version"); var pearl = Fixtures.Require("Pearl Version");
 
         var source = FirstBoxMon(crystal);
         Assert.NotNull(source);
@@ -48,14 +41,12 @@ public class CrossingTests
         Assert.Contains(decl.Effects, e => e.Contains("passport", StringComparison.OrdinalIgnoreCase));
     }
 
-    [Fact]
+    [SkippableFact]
     public void Gen4ToGen6_OfficialChain_IsLegal()
     {
         // Upward rental into Alpha Sapphire: PK4 -> PK5 -> PK6 (Poke Transfer + Transporter).
-        var crystal = Fixture("Crystal Version"); var pearl = Fixture("Pearl Version");
-        if (crystal is null || pearl is null) return;
-        var asMain = Fixture("main");
-        if (asMain is null) return;
+        var crystal = Fixtures.Require("Crystal Version"); var pearl = Fixtures.Require("Pearl Version");
+        var asMain = Fixtures.Require("main");
 
         var pearlSav = SaveIO.Load(pearl)!.Sav;
         var pk4 = Customs.Evaluate(FirstBoxMon(crystal)!, pearlSav, "DP", false).Result;
@@ -72,12 +63,11 @@ public class CrossingTests
         Assert.True(new LegalityAnalysis(decl.Result!).Valid);
     }
 
-    [Fact]
+    [SkippableFact]
     public void Gen6ToGen3_ReExpression_IsLegal()
     {
         // Downward rental: an AS-born mon re-expressed into the Emerald era.
-        var asMain = Fixture("main"); var emerald = Fixture("Emerald Version");
-        if (asMain is null || emerald is null) return;
+        var asMain = Fixtures.Require("main"); var emerald = Fixtures.Require("Emerald Version");
 
         var asSav = SaveIO.Load(asMain)!.Sav;
         var emeraldSav = SaveIO.Load(emerald)!.Sav;
@@ -95,11 +85,10 @@ public class CrossingTests
         Assert.True(new LegalityAnalysis(decl.Result!).Valid);
     }
 
-    [Fact]
+    [SkippableFact]
     public void Sav6_DepositWithdraw_RoundTrip_PresenceRestored()
     {
-        var asMain = Fixture("main");
-        if (asMain is null) return;
+        var asMain = Fixtures.Require("main");
 
         using var tmp = new TempPark();
         var work = Path.Combine(tmp.Dir, "main");
@@ -126,11 +115,10 @@ public class CrossingTests
         Assert.Equal(countBefore, Bank.CountPresence(afterWithdraw.Sav, monKey));
     }
 
-    [Fact]
+    [SkippableFact]
     public void Sav6_Rollback_RestoresExactPreImage()
     {
-        var asMain = Fixture("main");
-        if (asMain is null) return;
+        var asMain = Fixtures.Require("main");
 
         using var tmp = new TempPark();
         var work = Path.Combine(tmp.Dir, "main");

@@ -1,10 +1,15 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# catalog.py - lowerdeck TOUCH CATALOG (option A, Phase 1: read-only browse).
+# catalog.py - lowerdeck TOUCH CATALOG: the bottom-screen frontend.
 #
-# The bottom-screen touch frontend: a systems grid -> games grid, browsed entirely by touch
-# with the shared iOS-grade scroll engine + haptics. It READS ES's data (library.py) and
-# (Phase 2) will launch via ES's :1234 IPC / runemu. For now it browses + drives the TOP
-# splash via the existing browse feed (UDP 127.0.0.1:55356) - no launching yet.
+# A systems grid -> games grid, browsed entirely by touch with the shared iOS-grade scroll
+# engine + haptics. It READS the library through library.py, drives the TOP splash over the
+# browse feed (UDP 127.0.0.1:55356), and LAUNCHES games by POSTing to the headless launch
+# backend's :1234 IPC (es_shim.py), which runs runemu.
+#
+# Launching is not a thin hand-off: _launch_game() releases the gamepad so RetroArch gets
+# input and re-grabs on game-end, queues a press that arrives while a previous runemu chain
+# is still tearing down, and carries an ES-wedge detector (exec.log frozen ~4s after the POST
+# means runemu never spawned) with auto-recovery.
 #
 # Reuses sdl2.py (render), scroll.py (physics), haptics.py (feedback), library.py (data).
 # Wayland app_id "lowerdeck-catalog" so Sway can pin it to the bottom panel.

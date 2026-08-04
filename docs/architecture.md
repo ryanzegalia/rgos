@@ -57,7 +57,7 @@ assembling it themselves. The shape that makes that real:
 
 - **RGOS is a ROCKNIX distribution, not a new OS.** Build ON ROCKNIX and inherit its kernel,
   drivers, emulators, and -- critically -- its bundling/legal model: the user supplies their own
-  ROMs and the encumbered BIOS files (exactly like ROCKNIX), we ship the OS + frontend, never the
+  ROMs and the encumbered BIOS files (exactly like ROCKNIX), I ship the OS + frontend, never the
   games or the closed DraStic/PSP BIOS. Reinventing the OS is off the table.
 - **v1 targets ONE device: the Anbernic RG DS.** The lowerdeck is wired to this hardware (dual DSI
   panels, the RK3568 input stack, the DTB). A second variant (AYN Thor) is a later v2 -- the
@@ -73,7 +73,7 @@ award achievements / configure THIS emulator" glue. Adapters are NOT forks of th
 | Emulator | Control | Pause | Save / Load | RetroAchievements | Settings |
 |---|---|---|---|---|---|
 | RetroArch cores | netcmd (`ra_client.py`) | netcmd / MENU | netcmd save/load state | NATIVE (RA's rcheevos) | retroarch cfg |
-| DraStic ("RGStic") | input inject + `/proc/mem` | SIGSTOP the process | inject R2/L2 + file shuffle | WE BUILD IT (external rcheevos + the RAM gate) | drastic.cfg |
+| DraStic ("RGStic") | input inject + `/proc/mem` | SIGSTOP the process | inject R2/L2 + file shuffle | I BUILD IT (external rcheevos + the RAM gate) | drastic.cfg |
 | PPSSPP | config + its own remote | TBD | its own | NATIVE (PPSSPP earns cheevos in-game) | ppsspp ini |
 
 The per-app SETTINGS tab (writes each emulator's config) is the unifier that makes every adapter
@@ -88,7 +88,7 @@ DraStic has no engine for -- read its live RAM from OUTSIDE via `/proc/<pid>/mem
 gate; DraStic shm_opens then unlinks its memory file, so it is invisible in /dev/shm but live via
 the fd) and run a cross-built rcheevos against it, feeding unlocks to the lowerdeck's existing
 toast. Nothing is injected INTO the DraStic binary. PPSSPP and RetroArch adapters are far cleaner
-(open + IPC + native RA); DraStic is the only one we are FORCED to wrap by hand, because it is
+(open + IPC + native RA); DraStic is the only one I am FORCED to wrap by hand, because it is
 closed and dead. Full detail lives in my private build notes (the rgstic fork plan and the
 DraStic internals writeup).
 

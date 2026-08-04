@@ -5,6 +5,15 @@ PD / PD-textlogo / CC0 / CC BY licensing. Trademarks belong to their
 owners; used nominatively to identify game collections -- no
 affiliation or endorsement claimed. NO AI-generated assets.
 
+Every wordmark here is **modified** from its linked source: flattened to a
+single white silhouette and rasterised to PNG, so the deck can tint it live
+with the theme ink. Where the licence requires modification to be indicated
+(the CC BY rows), the row says so.
+
+One row per shipped PNG, and only for shipped PNGs -- checked at build time
+(see `.claude/release-gate.py`), along with the veto list in
+`storage/lowerdeck/assets/theme/collections/_vetoed.txt`.
+
 | series | file | source | license |
 |:--|:--|:--|:--|
 | 7 Up | 7-up.png | [File:7-Up-Logo.svg](https://commons.wikimedia.org/wiki/File%3A7-Up-Logo.svg) | Public domain |
@@ -24,7 +33,6 @@ affiliation or endorsement claimed. NO AI-generated assets.
 | Beavis and Butt-head | beavis-and-butt-head.png | [File:Beavis and Butthead Current Logo.svg](https://commons.wikimedia.org/wiki/File%3ABeavis_and_Butthead_Current_Logo.svg) | Public domain |
 | Ben 10 | ben-10.png | [File:Ben 10 Alien Force logo.svg](https://commons.wikimedia.org/wiki/File%3ABen_10_Alien_Force_logo.svg) | Public domain |
 | Beyblade | beyblade.png | [File:Beyblade X Logo.svg](https://commons.wikimedia.org/wiki/File%3ABeyblade_X_Logo.svg) | Public domain |
-| Bleach | bleach.png | [File:Bleacher Report logo.svg](https://commons.wikimedia.org/wiki/File%3ABleacher_Report_logo.svg) | Public domain |
 | Burnout | burnout.png | [File:Burnout Paradise logo.svg](https://commons.wikimedia.org/wiki/File%3ABurnout_Paradise_logo.svg) | Public domain |
 | CSI | csi.png | [File:CSI Logo.svg](https://commons.wikimedia.org/wiki/File%3ACSI_Logo.svg) | Public domain |
 | Cabela's | cabela-s.png | [File:Cabela's Logo.svg](https://commons.wikimedia.org/wiki/File%3ACabela%27s_Logo.svg) | Public domain |
@@ -36,7 +44,6 @@ affiliation or endorsement claimed. NO AI-generated assets.
 | Centipede | centipede.png | [File:Centipede Logo.svg](https://commons.wikimedia.org/wiki/File%3ACentipede_Logo.svg) | Public domain |
 | Choro Q | choro-q.png | [File:Choro-Q logo JP.svg](https://commons.wikimedia.org/wiki/File%3AChoro-Q_logo_JP.svg) | Public domain |
 | Cloudy with a chance of meatballs | cloudy-with-a-chance-of-meatballs.png | [File:Cloudy with a Chance of Meatballs 2 logo.svg](https://commons.wikimedia.org/wiki/File%3ACloudy_with_a_Chance_of_Meatballs_2_logo.svg) | Public domain |
-| Contra | contra.png | [File:Contra flow cycle lane sign India.svg](https://commons.wikimedia.org/wiki/File%3AContra_flow_cycle_lane_sign_India.svg) | Public domain |
 | DC Comics | dc-comics.png | [File:DC Comics logo.svg](https://commons.wikimedia.org/wiki/File%3ADC_Comics_logo.svg) | Public domain |
 | Defender | defender.png | [File:Defender Logo.svg](https://commons.wikimedia.org/wiki/File%3ADefender_Logo.svg) | Public domain |
 | Dig Dug | dig-dug.png | [File:Dig Dug-Logo-o.svg](https://commons.wikimedia.org/wiki/File%3ADig_Dug-Logo-o.svg) | Public domain |
@@ -58,10 +65,8 @@ affiliation or endorsement claimed. NO AI-generated assets.
 | Frankenstein | frankenstein.png | [File:Frankenstein 2025 logo.svg](https://commons.wikimedia.org/wiki/File%3AFrankenstein_2025_logo.svg) | Public domain |
 | Galaxian | galaxian.png | [File:Galaxian logo.svg](https://commons.wikimedia.org/wiki/File%3AGalaxian_logo.svg) | Public domain |
 | Garfield | garfield.png | [File:Garfield logo.svg](https://commons.wikimedia.org/wiki/File%3AGarfield_logo.svg) | Public domain |
-| Ghostbusters | ghostbusters.png | [File:Filmation's Ghostbusters logo.svg](https://commons.wikimedia.org/wiki/File%3AFilmation%27s_Ghostbusters_logo.svg) | Public domain |
-| Godzilla | godzilla.png | [File:Godzilla (2014) - Logo.svg](https://commons.wikimedia.org/wiki/File%3AGodzilla_%282014%29_-_Logo.svg) | CC BY 3.0 |
+| Godzilla | godzilla.png | [File:Godzilla (2014) - Logo.svg](https://commons.wikimedia.org/wiki/File%3AGodzilla_%282014%29_-_Logo.svg) | CC BY 3.0 -- modified: recoloured to a white wordmark and rasterised to PNG |
 | Gran Turismo | gran-turismo.png | [File:Gran Turismo 4 Logo.svg](https://commons.wikimedia.org/wiki/File%3AGran_Turismo_4_Logo.svg) | Public domain |
-| Grand Theft Auto | grand-theft-auto.png | [File:Grand Theft Auto III logo.svg](https://commons.wikimedia.org/wiki/File%3AGrand_Theft_Auto_III_logo.svg) | Public domain |
 | Gremlins | gremlins.png | [File:Gremlins (Amblin TV series) logo.svg](https://commons.wikimedia.org/wiki/File%3AGremlins_%28Amblin_TV_series%29_logo.svg) | Public domain |
 | Guitar Hero | guitar-hero.png | [File:Guitar hero new logo.svg](https://commons.wikimedia.org/wiki/File%3AGuitar_hero_new_logo.svg) | Public domain |
 | Harry Potter | harry-potter.png | [File:Harry Potter logo.svg](https://commons.wikimedia.org/wiki/File%3AHarry_Potter_logo.svg) | Public domain |
@@ -153,7 +158,6 @@ affiliation or endorsement claimed. NO AI-generated assets.
 | Tonka | tonka.png | [File:Tonka logo.svg](https://commons.wikimedia.org/wiki/File%3ATonka_logo.svg) | Public domain |
 | Tony Hawk | tony-hawk.png | [File:THPS black logo 2025.svg](https://commons.wikimedia.org/wiki/File%3ATHPS_black_logo_2025.svg) | Public domain |
 | Tony Hawk's | tony-hawk-s.png | [File:THPS black logo 2025.svg](https://commons.wikimedia.org/wiki/File%3ATHPS_black_logo_2025.svg) | Public domain |
-| Top Gear | top-gear.png | [File:TopGearLogo.svg](https://commons.wikimedia.org/wiki/File%3ATopGearLogo.svg) | Public domain |
 | Toy Story | toy-story.png | [File:Toy Story logo.svg](https://commons.wikimedia.org/wiki/File%3AToy_Story_logo.svg) | Public domain |
 | Tron | tron.png | [File:Tron Legacy Logo.svg](https://commons.wikimedia.org/wiki/File%3ATron_Legacy_Logo.svg) | Public domain |
 | Ultima | ultima.png | [File:Ultima Logo.svg](https://commons.wikimedia.org/wiki/File%3AUltima_Logo.svg) | Public domain |

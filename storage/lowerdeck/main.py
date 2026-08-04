@@ -109,7 +109,7 @@ class UI:
         self._pressed: str | None = None
         self._running = False
 
-        # Click sound — best-effort; missing tools or assets just disable audio.
+        # Click sound -- best-effort; missing tools or assets just disable audio.
         self._click_cmd: str | None = None
         self._click_path: str | None = None
         self._last_click_ms = 0

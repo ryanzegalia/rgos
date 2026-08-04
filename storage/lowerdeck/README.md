@@ -1,132 +1,48 @@
-# lowerdeck
+# lowerdeck (rgOS fork)
 
-Touch UI for the second screen of dual-screen handhelds.
+The bottom-screen UI for rgOS on the Anbernic RG DS.
 
-A 3DS Virtual Console-inspired companion panel for RetroArch on devices
-with a secondary touchscreen (e.g. Anbernic RG DS, AYANEO Pocket DS,
-Retroid Pocket 5/Mini/Flip2). 
+## Where this came from
 
-## Features
+This started as a fork of **[bulzipke/lowerdeck](https://github.com/bulzipke/lowerdeck)**
+("Touch UI for the second screen of dual-screen handhelds", GPL-2.0), which is where the
+SDL2/ctypes UI shell, the RetroArch UDP network-command client and the local
+RetroAchievements proxy come from. Those parts are still recognisably upstream's, and this
+fork stays GPL-2.0-or-later because of it.
 
-<img width="620" height="540" alt="image" src="https://github.com/user-attachments/assets/8b8d4eeb-ed81-49de-b700-e8f4aa247468" />
+What I changed is the scope. Upstream is a companion *panel* that sits alongside RetroArch
+during a game. In rgOS the bottom screen is the whole interface -- it boots into a library,
+launches games, and is where every setting lives. That grew the package from upstream's
+handful of modules to the ~84 in this directory.
 
-- **VC-style panel** — Resume Game, Create Restore Point, Load Restore
-  Point with slot picker and live savestate thumbnails. Touches are
-  forwarded to RetroArch via the Network Control Interface.
+rgOS-only, none of it upstream:
 
-<img width="620" height="540" alt="image" src="https://github.com/user-attachments/assets/779492f6-6da5-4a55-ae79-f85deaba2611" />
-  
-- **RetroAchievements browser** — scrollable list with badges, points,
-  unlock dates, and rarity. Game icon, score, and progress
-  appear in the header.
- 
+- **catalog** -- the library itself: franchise collections, box art, search, launching.
+- **settings** -- a two-level settings tree that applies live via ROCKNIX helpers.
+- **per-game surfaces** -- Poketch/PokeNav for Pokemon games, a DOS trackpad + keyboard
+  surface, and Pal Park.
+- **beyond RetroArch** -- DraStic, PPSSPP and the 3DS core are driven too, not just RA.
+- **achievements offline** -- the proxy is pre-seeded so cheevos work with no network.
 
-## Architecture
+If you want the small, clean, do-one-thing version, go upstream. This one is specific to my
+device and my firmware.
 
-```
-+-------------------+        UDP 55355         +---------------+
-|   RetroArch       |  <----------------->     |   main.py     |
-|  (game + cheevos) |  network commands        | (SDL UI)      |
-+-------------------+                          +---------------+
-         |                                             ^
-         |   HTTP /dorequest.php                       |  HTTP
-         |   (cheevos_custom_host=127.0.0.1:8080)      |  /_ui/state
-         v                                             |
-+-------------------+        HTTPS             +---------------+
-|   ra_proxy.py     |  --------------------->  | retroachieve- |
-|  (local proxy)    |  forward + intercept     |   ments.org   |
-+-------------------+                          +---------------+
-```
+## How it runs
 
-`main.py` runs the SDL2 UI on the secondary display. `ra_proxy.py` is a
-small HTTP server launched separately by the host's run-emu script
-*before* RetroArch starts; it self-exits 3 seconds after RetroArch
-disappears.
+`main.py` draws the SDL2 UI on the secondary display. `ra_proxy.py` is a small local HTTP
+server started by the run-emu script before RetroArch and self-exits a few seconds after
+RetroArch goes away; RetroArch is pointed at it with
+`cheevos_custom_host = "http://127.0.0.1:8080"`, and commands go back the other way over
+UDP 55355 with `network_cmd_enable = "true"`.
 
-## Requirements
+Pure stdlib plus a hand-rolled SDL2 ctypes binding -- no `pip install`. It needs Python
+3.10+, `libSDL2` / `libSDL2_image` / `libSDL2_ttf`, and a TTF font.
 
-- Python 3.10+
-- `libSDL2`, `libSDL2_image`, `libSDL2_ttf` (loaded at runtime via ctypes)
-- A TTF font (default path is configurable)
-- RetroArch with `network_cmd_enable = "true"` and
-  `cheevos_custom_host = "http://127.0.0.1:8080"`
-- Linux with `/proc` and (optionally) `/sys/class/backlight` for
-  brightness control
+`config.json` holds the defaults; an optional `config.local.json` beside it overrides keys.
 
-No `pip install` is required; the project ships pure stdlib + a hand-
-rolled SDL2 ctypes binding.
-
-## Repository layout
-
-```
-main.py               SDL UI entry point
-ra_proxy.py           local RetroAchievements proxy (run alongside)
-ra_state.py           HTTP state poller used by main.py
-ra_client.py          RetroArch UDP network-cmd client
-layout.py             pure-data geometry
-brightness.py         /sys/class/backlight wrapper
-achievements_view.py  scrollable cheevos list with marquee + inertia
-sdl2.py               ctypes bindings for libSDL2 / SDL2_image / SDL2_ttf
-config.json           defaults (theme, fonts, paths, proxy host/port)
-assets/               icons, click.wav
-```
-
-## Configuration
-
-`config.json` is loaded first; an optional `config.local.json` next
-to it overrides keys.
-
-| Key | Purpose |
-|---|---|
-| `font_path` | TTF font for all text |
-| `backlight_root` | sysfs backlight directory (`/sys/class/backlight` on Linux) |
-| `bottom_backlight_node` | per-device backlight node name |
-| `audio_players` | list of CLI players tried for the click sound |
-| `wayland_app_id` | window app_id (must match the compositor rule) |
-| `ra_proxy.listen_host` / `listen_port` | local proxy bind |
-| `ra_proxy.upstream` | RetroAchievements endpoint |
-| `ra_proxy.badges_dir` | shared badge cache (use RA's own dir) |
-| `ra_proxy.retroarch_process_match` | cmdline substring used to detect RA |
-
-## Running
-
-```bash
-# 1. Start the proxy before RetroArch boots:
-python3 ra_proxy.py &
-
-# 2. Launch RetroArch with cheevos pointed at the proxy.
-
-# 3. Launch the UI:
-python3 main.py \
-    --rom              "/path/to/rom.zip" \
-    --core             mgba \
-    --platform         gb \
-    --ra-pid           "$(pgrep -f /usr/bin/retroarch | head -n1)" \
-    --cheevos-enabled  true
-```
-
-`--cheevos-enabled` is a tri-state (`true` / `false` / omit). Pass the
-host's per-game cheevos toggle so the UI can show a clear "disabled"
-message when the user opted out for that ROM.
-
-`ra_proxy.py` watches `/proc` for RetroArch and self-exits 3 seconds
-after it disappears, so a single launch from your run-emu script
-covers both startup and shutdown.
-
-## Integrating with a host OS
-
-Examples for ROCKNIX-style stacks (`runemu.sh` + sway `for_window`
-hook) live under `os/`. Adapting to another distro is mostly a matter
-of:
-
-1. Spawning `ra_proxy.py` before RetroArch in your run-game script.
-2. Adding `cheevos_custom_host = "http://127.0.0.1:8080"` to RA's
-   appendconfig (or main `retroarch.cfg`).
-3. Spawning `main.py` after RetroArch's window appears, with the four
-   CLI args above.
-4. Routing the window to the secondary display (e.g. via the
-   compositor's `app_id` rule).
+rgOS wires all of this up itself (see `../../image/` and the autostart hooks), so there is
+nothing to configure by hand on a flashed card.
 
 ## License
 
-GPL-2.0-or-later. See `LICENSE`.
+GPL-2.0-or-later, as inherited from upstream. See `LICENSE`.

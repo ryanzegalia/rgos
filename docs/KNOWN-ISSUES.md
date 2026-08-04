@@ -2,6 +2,17 @@
 
 Kept current. If you hit something that isn't here, open an issue.
 
+## From a clean clone
+
+- **The library metadata (`genome.tsv`) is not in this repo and cannot be generated from it.** It
+  comes out of a separate metadata project of mine. Provisioning a device without it gives you a
+  catalog that browses and launches fine, but the franchise collections and the per-system visual
+  identity are the parts that thin out. This is the single biggest gap between what my device
+  does and what a clone does, and it is the honest reason a screenshot here may not match yours.
+- Several other read-at-runtime files are generated or built rather than tracked (system logo art,
+  the DOS hotkey strips, the patched RetroArch binary). Each degrades gracefully rather than
+  failing, and `docs/source-vs-dropin.md` lists what they are and how to produce them.
+
 ## Boot / firmware
 
 - On a cold boot the catalog can crash and relaunch up to twice before it sticks (an EGL init
@@ -99,11 +110,11 @@ Kept current. If you hit something that isn't here, open an issue.
   case; per-save split isn't wired. The MAP page is FR/LG only (rides the same layout chase as
   encounter-zone detection); other gen 3 games and gen 1/2 show "no map data".
 - Poketch MAP real-tile render: the first time you open MAP on a given map it shows "Building
-  map..." (block-map) for a while -- the tileset decode reads the ROM over RetroArch netcmds at
-  ~1KB/chunk, so a large map (Route 1 is 384x1280) takes ~25-30s to bake. One-time per map
-  (cached to /storage/poketch/maps/<crc>/), instant after. The rendered map is fit-to-panel with
-  no zoom/pan yet, so a big map reads small -- a navigable map surface (mode toggle + zoom/pan/
-  follow) is the queued next pass. Baked PNGs are crc-keyed (shared across saves of one ROM).
+  map..." (block-map) for a while. When the fast ROM-file path can't resolve the running ROM
+  (see above) the tileset decode falls back to reading over RetroArch netcmds at ~1KB/chunk, and
+  a large map (Route 1 is 384x1280) then takes ~25-30s to bake. One-time per map (cached to
+  /storage/poketch/maps/<crc>/), instant after. Baked PNGs are crc-keyed, so they're shared
+  across saves of one ROM.
 - GBA overlay + shader don't honour the deck's "none" setting. `system.cfg` has
   `gba.overlayset=none` / `gba.shaderset=none`, but the live RetroArch config still runs
   `input_overlay=.../gba/gba-shell.cfg` (the letterbox border that won't turn off) and
@@ -113,3 +124,13 @@ Kept current. If you hit something that isn't here, open an issue.
   them. This is the doorway to the display-takeover work (owning the letterbox border ourselves).
 - In DOS pad mode the core's cursor can visually park in the top-left after you lift your
   finger. Cosmetic -- pad mode moves by relative deltas, so tracking is unaffected.
+
+## Wireless Transfer (dlplay)
+
+- **The transfer server has no authentication.** It binds `0.0.0.0` (`dlplay/server.py`), so
+  while it is running, anyone on the same network can browse, upload and delete ROMs, saves and
+  BIOS files, and change the scraper settings. There is no PIN and no pairing step -- an
+  optional first-connect PIN is on the roadmap and is not built. It is not exposed beyond the
+  LAN and it idles itself out, but treat it as "on means open": run it on a network you trust,
+  and close it when you're done. (Scraper credentials specifically are handled properly -- the
+  API only ever reports whether they're configured, never reads a password back.)

@@ -11,12 +11,6 @@ namespace PalPark.Tests;
 /// </summary>
 public class LoanTests
 {
-    static string FixtureDir => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../fixtures"));
-    static string? Fixture(string contains) =>
-        Directory.Exists(FixtureDir)
-            ? Directory.EnumerateFiles(FixtureDir).FirstOrDefault(f => Path.GetFileName(f).Contains(contains, StringComparison.OrdinalIgnoreCase))
-            : null;
-
     // ---------------------------------------------------------------- helpers
 
     sealed class Park : IDisposable
@@ -67,11 +61,10 @@ public class LoanTests
 
     // ---------------------------------------------------------------- tests
 
-    [Fact]
+    [SkippableFact]
     public void Return_PacksSuitcase_ItemAndMoves_NotSilentlyDropped()
     {
-        var crystal = Fixture("Crystal Version"); var emerald = Fixture("Emerald Version");
-        if (crystal is null || emerald is null) return; // skip
+        var crystal = Fixtures.Require("Crystal Version"); var emerald = Fixtures.Require("Emerald Version");
 
         using var park = new Park();
         var src = park.Stage(crystal); var dst = park.Stage(emerald);
@@ -102,16 +95,16 @@ public class LoanTests
         Assert.All(rows, r => Assert.Equal("", (string)r["src_rom_status"]!)); // clean loan region
     }
 
-    [Fact]
+    [SkippableFact]
     public void Deposit_ReturningEmigrant_AdoptsLivedRecord_ShelvesEveryEra()
     {
-        var crystal = Fixture("Crystal Version"); var emerald = Fixture("Emerald Version");
-        if (crystal is null || emerald is null) return; // skip
+        var crystal = Fixtures.Require("Crystal Version"); var emerald = Fixtures.Require("Emerald Version");
 
         using var park = new Park();
         var src = park.Stage(emerald); var dst = park.Stage(crystal);
         var srcId = park.Index(src); var dstId = park.Index(dst);
-        if (!SaveIO.Load(src)!.Sav.BoxData.Any(p => p.Species == 60)) return; // needs a cross-era species
+        Skip.IfNot(SaveIO.Load(src)!.Sav.BoxData.Any(p => p.Species == 60),
+            "the Emerald fixture has no boxed Poliwag (species 60), which this cross-era case needs");
 
         // Canon is a pk3 Poliwag. Withdraw = EMIGRATE: a pk2 embodiment now lives in Crystal.
         var vaultId = DepositFirst(park, src, srcId, species: 60);
@@ -140,11 +133,10 @@ public class LoanTests
         Assert.Contains("pk2", shelf);
     }
 
-    [Fact]
+    [SkippableFact]
     public void Loan_RoundTrip_GainsMergeHome_CanonFormatPreserved()
     {
-        var crystal = Fixture("Crystal Version"); var emerald = Fixture("Emerald Version");
-        if (crystal is null || emerald is null) return; // skip
+        var crystal = Fixtures.Require("Crystal Version"); var emerald = Fixtures.Require("Emerald Version");
 
         using var park = new Park();
         var src = park.Stage(crystal); var dst = park.Stage(emerald);
@@ -186,18 +178,17 @@ public class LoanTests
         Assert.Contains(SaveIO.Load(src)!.Sav.BoxData, p => p.Species == (ushort)(long)canonBefore["species"]!);
     }
 
-    [Fact]
+    [SkippableFact]
     public void Loan_LevelCap_NeverLowersCanon()
     {
-        var crystal = Fixture("Crystal Version"); var emerald = Fixture("Emerald Version");
-        if (crystal is null || emerald is null) return;
+        var crystal = Fixtures.Require("Crystal Version"); var emerald = Fixtures.Require("Emerald Version");
 
         using var park = new Park();
         var src = park.Stage(crystal); var dst = park.Stage(emerald);
         var srcId = park.Index(src); var dstId = park.Index(dst);
         var vaultId = DepositFirst(park, src, srcId);
         var levelBefore = (long)VaultRow(park, vaultId)["level"]!;
-        if (levelBefore < 3) return; // nothing to cap
+        Skip.If(levelBefore < 3, "the first banked mon is below level 3 -- nothing to cap");
 
         int cap = (int)levelBefore - 1;
         try
@@ -218,11 +209,10 @@ public class LoanTests
         }
     }
 
-    [Fact]
+    [SkippableFact]
     public void Return_TravelerMissing_MarksLost_WriteOffUnlocksCanon()
     {
-        var crystal = Fixture("Crystal Version"); var emerald = Fixture("Emerald Version");
-        if (crystal is null || emerald is null) return;
+        var crystal = Fixtures.Require("Crystal Version"); var emerald = Fixtures.Require("Emerald Version");
 
         using var park = new Park();
         var src = park.Stage(crystal); var dst = park.Stage(emerald);
@@ -256,11 +246,10 @@ public class LoanTests
         return (vaultId, flat);
     }
 
-    [Fact]
+    [SkippableFact]
     public void EchoSweep_CatchesStaleSaveStateResurrection_DissolveClearsIt()
     {
-        var crystal = Fixture("Crystal Version"); var emerald = Fixture("Emerald Version");
-        if (crystal is null || emerald is null) return;
+        var crystal = Fixtures.Require("Crystal Version"); var emerald = Fixtures.Require("Emerald Version");
 
         using var park = new Park();
         var src = park.Stage(crystal); var dst = park.Stage(emerald);
@@ -286,11 +275,10 @@ public class LoanTests
         Assert.Empty(Loans.EchoSweep(park.Db));
     }
 
-    [Fact]
+    [SkippableFact]
     public void Dissolve_RefusesLegitimateResident()
     {
-        var crystal = Fixture("Crystal Version"); var emerald = Fixture("Emerald Version");
-        if (crystal is null || emerald is null) return;
+        var crystal = Fixtures.Require("Crystal Version"); var emerald = Fixtures.Require("Emerald Version");
 
         using var park = new Park();
         var src = park.Stage(crystal); var dst = park.Stage(emerald);
@@ -304,11 +292,10 @@ public class LoanTests
         Assert.Contains("not a quarantined echo", ex.Message);
     }
 
-    [Fact]
+    [SkippableFact]
     public void Deposit_ActiveLeaseTraveler_IsRefusedTowardHomecoming()
     {
-        var crystal = Fixture("Crystal Version"); var emerald = Fixture("Emerald Version");
-        if (crystal is null || emerald is null) return;
+        var crystal = Fixtures.Require("Crystal Version"); var emerald = Fixtures.Require("Emerald Version");
 
         using var park = new Park();
         var src = park.Stage(crystal); var dst = park.Stage(emerald);
@@ -332,11 +319,10 @@ public class LoanTests
         Assert.Contains("return", ex.Message);
     }
 
-    [Fact]
+    [SkippableFact]
     public void Withdraw_ThenRedeposit_ReusesTheVaultRow()
     {
-        var crystal = Fixture("Crystal Version"); var emerald = Fixture("Emerald Version");
-        if (crystal is null || emerald is null) return;
+        var crystal = Fixtures.Require("Crystal Version"); var emerald = Fixtures.Require("Emerald Version");
 
         using var park = new Park();
         var src = park.Stage(crystal); var dst = park.Stage(emerald);
@@ -355,11 +341,10 @@ public class LoanTests
         Assert.Equal(1L, (long)Db.Scalar(park.Db, "SELECT COUNT(*) FROM vault_mon")!); // no second identity
     }
 
-    [Fact]
+    [SkippableFact]
     public void Homecoming_EvolutionOnLoan_CanonAdvances()
     {
-        var crystal = Fixture("Crystal Version"); var emerald = Fixture("Emerald Version");
-        if (crystal is null || emerald is null) return;
+        var crystal = Fixtures.Require("Crystal Version"); var emerald = Fixtures.Require("Emerald Version");
 
         using var park = new Park();
         var src = park.Stage(crystal); var dst = park.Stage(emerald);
@@ -367,7 +352,8 @@ public class LoanTests
 
         // Needs a POLIWAG (evolves to POLIWHIRL at 25 - both exist in Gen 2); skip without one.
         var srcSav = SaveIO.Load(src)!.Sav;
-        if (!srcSav.BoxData.Any(p => p.Species == 60)) return;
+        Skip.IfNot(srcSav.BoxData.Any(p => p.Species == 60),
+            "the Crystal fixture has no boxed Poliwag (species 60), which this evolution case needs");
 
         var vaultId = DepositFirst(park, src, srcId, species: 60);
         Loans.Loan(park.Db, park.Paths, vaultId, dstId, new LoanTerms(), dryRun: false);
@@ -389,18 +375,19 @@ public class LoanTests
         Assert.Equal("BANKED", (string)canon["state"]!);
     }
 
-    [Fact]
+    [SkippableFact]
     public void TradeEvoKnob_SpeciesWithoutPlainTradeEvo_NotesAndProceeds()
     {
-        var crystal = Fixture("Crystal Version"); var emerald = Fixture("Emerald Version");
-        if (crystal is null || emerald is null) return;
+        var crystal = Fixtures.Require("Crystal Version"); var emerald = Fixtures.Require("Emerald Version");
 
         using var park = new Park();
         var src = park.Stage(crystal); var dst = park.Stage(emerald);
         var srcId = park.Index(src); var dstId = park.Index(dst);
         var vaultId = DepositFirst(park, src, srcId);
         var speciesBefore = (long)VaultRow(park, vaultId)["species"]!;
-        if (speciesBefore is 64 or 67 or 75 or 93) return; // would actually evolve - not this test
+        // 64/67/75/93 DO have a plain trade evolution, so they would actually evolve - wrong case.
+        Skip.If(speciesBefore is 64 or 67 or 75 or 93,
+            "the first banked mon has a plain trade evolution -- this case needs one that does not");
 
         var loan = Loans.Loan(park.Db, park.Paths, vaultId, dstId, new LoanTerms { TradeEvo = true }, dryRun: false);
         Assert.Contains("no plain trade evolution", loan.Summary);
@@ -408,11 +395,10 @@ public class LoanTests
         var ret = Loans.Return(park.Db, park.Paths, LastLeaseId(park), dryRun: false);
         Assert.Equal(speciesBefore, (long)VaultRow(park, vaultId)["species"]!);
     }
-    [Fact]
+    [SkippableFact]
     public void Loan_DryRun_CarriesStructuredDeclaration()
     {
-        var crystal = Fixture("Crystal Version"); var emerald = Fixture("Emerald Version");
-        if (crystal is null || emerald is null) return; // skip
+        var crystal = Fixtures.Require("Crystal Version"); var emerald = Fixtures.Require("Emerald Version");
 
         using var park = new Park();
         var src = park.Stage(crystal); var dst = park.Stage(emerald);

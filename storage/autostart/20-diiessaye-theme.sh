@@ -35,10 +35,10 @@ seat * hide_cursor 1000
 default_border none
 exec_always mako
 output DSI-1 bg #000000 solid_color
-output DSI-1 max_render_time off
+output DSI-1 max_render_time 8
 output DSI-2 transform 0
 output DSI-2 bg #000000 solid_color
-output DSI-2 max_render_time off
+output DSI-2 max_render_time 8
 # keep both panels powered in menu mode
 output DSI-1 power on
 output DSI-2 power on

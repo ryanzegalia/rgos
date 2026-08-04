@@ -11,23 +11,16 @@ namespace PalPark.Tests;
 /// </summary>
 public class CustomsTests
 {
-    static string FixtureDir => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../fixtures"));
-    static string? Fixture(string contains) =>
-        Directory.Exists(FixtureDir)
-            ? Directory.EnumerateFiles(FixtureDir).FirstOrDefault(f => Path.GetFileName(f).Contains(contains, StringComparison.OrdinalIgnoreCase))
-            : null;
-
     static PKM? FirstBoxMon(string path)
     {
         var l = SaveIO.Load(path);
         return l?.Sav.BoxData.FirstOrDefault(p => p.Species > 0);
     }
 
-    [Fact]
+    [SkippableFact]
     public void Gen2ToGen3_ReExpression_IsLegal()
     {
-        var crystal = Fixture("Crystal Version"); var emerald = Fixture("Emerald Version");
-        if (crystal is null || emerald is null) return; // skip without fixtures
+        var crystal = Fixtures.Require("Crystal Version"); var emerald = Fixtures.Require("Emerald Version");
 
         var source = FirstBoxMon(crystal);
         Assert.NotNull(source);
@@ -48,11 +41,10 @@ public class CustomsTests
         Assert.Contains(decl.Effects, e => e.Contains("passport", StringComparison.OrdinalIgnoreCase));
     }
 
-    [Fact]
+    [SkippableFact]
     public void Gen3ToGen4_OfficialChain_IsLegal()
     {
-        var crystal = Fixture("Crystal Version"); var emerald = Fixture("Emerald Version"); var pearl = Fixture("Pearl Version");
-        if (crystal is null || emerald is null || pearl is null) return;
+        var crystal = Fixtures.Require("Crystal Version"); var emerald = Fixtures.Require("Emerald Version"); var pearl = Fixtures.Require("Pearl Version");
 
         // Build the PK3 the same way a real crossing would, then send it up the official chain.
         var source = FirstBoxMon(crystal)!;
@@ -70,11 +62,10 @@ public class CustomsTests
         Assert.True(new LegalityAnalysis(decl.Result!).Valid);
     }
 
-    [Fact]
+    [SkippableFact]
     public void SpeciesBeyondEra_IsBlocked()
     {
-        var emerald = Fixture("Emerald Version");
-        if (emerald is null) return;
+        var emerald = Fixtures.Require("Emerald Version");
         var target = SaveIO.Load(emerald)!.Sav;
 
         var lucario = new PK4 { Species = 448, CurrentLevel = 30 }; // Gen 4 species, Gen 3 target
@@ -84,11 +75,10 @@ public class CustomsTests
         Assert.Contains("does not exist", decl.BlockReason);
     }
 
-    [Fact]
+    [SkippableFact]
     public void HackOrigin_CrossingCarriesDisclosure_AndIsLegalityGated()
     {
-        var hack = Fixture("Crystal Clear"); var vanilla = Fixture("Crystal Version");
-        if (hack is null || vanilla is null) return;
+        var hack = Fixtures.Require("Crystal Clear"); var vanilla = Fixtures.Require("Crystal Version");
 
         var source = FirstBoxMon(hack);
         Assert.NotNull(source);
@@ -109,11 +99,10 @@ public class CustomsTests
         }
     }
 
-    [Fact]
+    [SkippableFact]
     public void HackDestination_WarnsButNeverBlocks()
     {
-        var vanilla = Fixture("Crystal Version"); var hackTarget = Fixture("Crystal Clear");
-        if (vanilla is null || hackTarget is null) return;
+        var vanilla = Fixtures.Require("Crystal Version"); var hackTarget = Fixtures.Require("Crystal Clear");
 
         var source = FirstBoxMon(vanilla);
         Assert.NotNull(source);
@@ -129,11 +118,10 @@ public class CustomsTests
         Assert.Empty(quiet.Warnings);
     }
 
-    [Fact]
+    [SkippableFact]
     public void Transfer_EndToEnd_MovesAcrossGenerations_WithIntactCanon()
     {
-        var crystal = Fixture("Crystal Version"); var emerald = Fixture("Emerald Version");
-        if (crystal is null || emerald is null) return;
+        var crystal = Fixtures.Require("Crystal Version"); var emerald = Fixtures.Require("Emerald Version");
 
         using var tmp = new TempPark();
         var srcPath = Path.Combine(tmp.Dir, "crystal.srm");
@@ -169,11 +157,10 @@ public class CustomsTests
         Assert.Contains("withdraw", ops);
     }
 
-    [Fact]
+    [SkippableFact]
     public void Transfer_DryRun_TouchesNothing()
     {
-        var crystal = Fixture("Crystal Version"); var emerald = Fixture("Emerald Version");
-        if (crystal is null || emerald is null) return;
+        var crystal = Fixtures.Require("Crystal Version"); var emerald = Fixtures.Require("Emerald Version");
 
         using var tmp = new TempPark();
         var srcPath = Path.Combine(tmp.Dir, "crystal.srm");

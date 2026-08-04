@@ -11,13 +11,6 @@ namespace PalPark.Tests;
 /// the end-to-end tests are fixture-gated and skip gracefully.</summary>
 public class RecoveryTests
 {
-    static string FixtureDir => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../fixtures"));
-    static string? FirstBoxMonFixture() =>
-        Directory.Exists(FixtureDir)
-            ? Directory.EnumerateFiles(FixtureDir).Where(SaveIO.LooksLikeSave)
-                .FirstOrDefault(p => SaveIO.Load(p)?.Sav.BoxData.Any(m => m.Species > 0) == true)
-            : null;
-
     // Seed a 'pending' ledger row exactly as a power-yank mid-write would leave it: a durable
     // pre-snapshot on disk + a region row, with the save file left at whatever `onDisk` is.
     static long SeedInterruptedOp(Microsoft.Data.Sqlite.SqliteConnection db, ParkPaths paths,
@@ -82,11 +75,11 @@ public class RecoveryTests
         Assert.Equal("aborted", LedgerState(db, id));
     }
 
-    [Fact]
+    [SkippableFact]
     public void RunsAtOpen_ViaExplicitCall_LeavesLoadableRealSave()
     {
-        var fixture = FirstBoxMonFixture();
-        if (fixture is null) return; // treat as skip
+        var fixture = Fixtures.RequireSave(
+            p => SaveIO.Load(p)?.Sav.BoxData.Any(m => m.Species > 0) == true, "a save with a box mon");
 
         using var tmp = new TempPark();
         var work = Path.Combine(tmp.Dir, Path.GetFileName(fixture));

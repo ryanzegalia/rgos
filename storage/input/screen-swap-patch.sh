@@ -37,9 +37,25 @@ if ! grep -q 'screen-swap.sh' "$DST"; then
   ' "$DST" > "$DST.tmp" && mv "$DST.tmp" "$DST"
 fi
 
+# 2.5) Route the Volume/Brightness OSD popups through osd-notify.sh so they REPLACE in place
+#      (x-canonical-private-synchronous hint) instead of stacking down the screen. Idempotent:
+#      once rewritten the mako-notify pattern no longer matches. The one-shot "Screenshot Saved"
+#      notification is left on mako-notify (no stacking issue). Survives this self-heal regen.
+sed -i 's#/usr/bin/mako-notify "Volume: ${CUR_VOLUME}%" -no-es#/storage/.config/osd-notify.sh "Volume: ${CUR_VOLUME}%" volume#g' "$DST"
+sed -i 's#/usr/bin/mako-notify "Brightness: ${CUR_BRIGHTNESS}%" -no-es#/storage/.config/osd-notify.sh "Brightness: ${CUR_BRIGHTNESS}%" brightness#g' "$DST"
+
+# 2.6) Instant OSD push (2026-07-11): inject wrapper functions that SHADOW the
+#      /usr/bin/volume + /usr/bin/brightness binaries, so EVERY call site in the daemon
+#      (repeat loop, FN combos, direct keys) applies then pushes the fresh value to the
+#      catalog's UDP cmd port 55357 -- the lowerdeck pill pops the moment the key lands
+#      instead of on the catalog's ~3Hz poll. Function text lives in osd-push.snippet.
+if ! grep -q 'osd_udp_push' "$DST"; then
+  sed -i '/^KEY_VOLUME_DOWN=/r /storage/.config/osd-push.snippet' "$DST"
+fi
+
 chmod +x "$DST" "$SWAP" 2>/dev/null
 
 # 3) systemd override so input.service runs the patched copy.
 mkdir -p /storage/.config/system.d
 echo '--- patch applied. verifying injection ---'
-grep -n 'FUNCTION_HOTKEY_BTN_THUMBR_EVENT\|screen-swap.sh' "$DST"
+grep -n 'FUNCTION_HOTKEY_BTN_THUMBR_EVENT\|screen-swap.sh\|osd_udp_push' "$DST"

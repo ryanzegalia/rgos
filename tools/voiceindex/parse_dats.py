@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Parse Retool 1G1R (English) DATs -> unique title universe for the voice index.
 
-Source: Y:/emulation/dats/retool-output/ (Retool output = already 1G1R + English-
-filtered + de-duped). We pick ONE preferred DAT per gaming system (right variant,
-no e-Reader/Multiboot/PSN/dev-kit noise), strip trailing region/version tags from
-each ROM name, and de-dupe to base titles. Output: out/titles.json [{es,title}].
+Point DAT_DIR at your own Retool output (already 1G1R + English-filtered + de-duped).
+Picks ONE preferred DAT per gaming system (right variant, no e-Reader/Multiboot/PSN/
+dev-kit noise), strips trailing region/version tags from each ROM name, and de-dupes
+to base titles. Output: out/titles.json [{es,title}].
 """
 import os, re, json, glob
 import xml.etree.ElementTree as ET
 
-DAT_DIR = os.environ.get("DAT_DIR", r"Y:/emulation/dats/retool-output")
+DAT_DIR = os.environ.get("DAT_DIR", "dats/retool-output")
 OUT = os.path.join(os.path.dirname(__file__), "out", "titles.json")
 
 # (regex matching the ONE preferred DAT filename, es-system name).

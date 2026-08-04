@@ -37,3 +37,6 @@ placeholders (like the stream's LAN IP) from `local.config`. It's idempotent, so
 The RG DS needs the right device tree (`rk3568-anbernic-rg-ds.dtb`) set as the FDT in the boot
 config, or it black-screens on first boot. The boot config is on the FAT boot partition, so it's
 also editable from a desktop after a flash if you ever need to fix it without a rebuild.
+
+A known-good one is in the repo at `storage/bootanim/extlinux.conf.example` -- four lines, and
+the `FDT` line is the one that matters.

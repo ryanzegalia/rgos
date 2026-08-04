@@ -12,7 +12,18 @@
 | Vault (deposit/withdraw + Scribe write safety) | DONE 2026-07-07 -- live round-trip on device (POLIWAG, Crystal), 8 tests |
 | Customs (cross-game legality + passports) | DONE 2026-07-07 -- POLIWAG Crystal->Emerald->Pearl ON DEVICE, legality PASS both legs, 14/14 tests |
 | Loans / homecoming / echoes (P3) | DONE 2026-07-07 -- full lease lifecycle ON DEVICE: loan -> homecoming -> withdraw, LOST -> write-off, echo -> dissolve. 23/23 tests |
-| lowerdeck PAL PARK deck UI | next (P4; needs a REST wrapper around the engine) |
+| lowerdeck PAL PARK deck UI | DONE -- deck UI live, device-verified against sandbox saves |
+
+## Licensing
+
+Pal Park's source here is **GPL-2.0-or-later**, like the rest of RGOS. But it links
+**PKHeX.Core**, which is **GPL-3.0-or-later**, so a *built* Pal Park is a combined work and can
+only be redistributed under **GPL-3.0-or-later**. RGOS's "or later" clause is what permits that
+combination; without it the two licenses would not be compatible at all.
+
+Practically: read and modify the source under GPL-2.0-or-later, ship binaries under
+GPL-3.0-or-later. The rest of the distro is untouched by this -- Pal Park runs as its own
+program, and the distro side stays GPL-2.0-or-later so it remains compatible with ROCKNIX.
 
 ## Customs notes (measured)
 
@@ -64,7 +75,30 @@
   diag / diag-pkm / diag-api
 - `PalPark.Probe/` -- the P0 feasibility probe (kept for re-measurement)
 - `PalPark.Tests/` -- xunit; golden-file fidelity contract + end-to-end round-trips.
-  Fixtures = real saves in `fixtures/` (gitignored); tests skip when absent.
+  Fixtures = real saves in `fixtures/` (gitignored); tests report SKIPPED when absent.
+
+## Test fixtures
+
+The suite runs against real save files. Mine are personal, so `fixtures/` is gitignored and a
+fresh clone has none -- which means most of the suite cannot run for you until you supply your
+own. Every case that needs a save it cannot find reports **SKIPPED**, never passed
+(`PalPark.Tests/Fixtures.cs`); a bare clone is 9 passed / 38 skipped.
+
+Fixtures are matched by substring on the filename, so ordinary No-Intro style names work. What
+each one buys:
+
+| Drop in a... | and this starts running |
+|---|---|
+| Gen 2 `.srm` named `Crystal Version` | Gen2->3 and Gen2->4 re-expression, most of the loan lifecycle |
+| Gen 3 `.srm` named `Emerald Version` | the Gen 3 target side, guards, end-to-end transfer |
+| Gen 4 `.dsv` named `Pearl Version` | the official Gen3->4 chain, Gen 4 write-proof + DraStic footer |
+| Gen 6 3DS save named `main` | the Gen 6 deposit/withdraw/rollback path |
+| any Gen 2 hack named `Crystal Clear` | hack-origin disclosure + the never-launder latch |
+| any save at all | golden round-trip fidelity, integrity sentinel, time machine |
+
+Two things run with no fixtures at all: the recovery tier (it never parses saves -- bytes are
+bytes) and the Gen 5 write-proof, which synthesizes a blank SAV5. Gen 7 has no synthesized
+path, because a blank 3DS save does not round-trip through PKHeX's loader.
 
 ## Fidelity contract (measured, enforced by tests)
 
@@ -100,14 +134,13 @@ REQUIRED (libe_sqlite3.so) or SqliteConnection dies on device.
 
 ## Known follow-ups
 
-- Bump Microsoft.Data.Sqlite past SQLitePCLRaw 2.1.10 (NU1903 advisory).
 - Binary is 100MB uncompressed single-file; image packaging pass later (compression trades
   RSS for size -- measured in P0).
 - FireRed/LeafGreen fixtures hold their mon in the PARTY; party ops are out of Vault scope
   (box-only by design) -- census currently indexes boxes only.
-- HeartGold Generations hack `.dsv` not identified by PKHeX -- needs ExplicitClassFallback
-  port from FatterDex.
-- PKHeX.Core pinned 26.4.11 (same as FatterDex; PkDump gotchas apply).
+- HeartGold Generations hack `.dsv` not identified by PKHeX -- needs an explicit-class
+  fallback when the save header doesn't self-identify.
+- PKHeX.Core pinned to 26.4.11.
 - Gen 1/2 evolution-on-loan: the homecoming matcher finds the evolved traveler (species-free
   DV/TID/OT match), but the deposit guard's presence key keeps species (collision safety) --
   an evolved Gen 1/2 traveler deposited directly would fork identity. Gen 3+ is fully covered.
