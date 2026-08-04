@@ -12,11 +12,11 @@ and leaves the second screen fighting for focus. RGOS rebuilds the frontend arou
   controller mapping, and save states, but it renders nothing. The two Python/SDL2 screens own
   the interface.
 
-I built this for my own RG DS because nothing handled the two screens the way I wanted. This is a
-personal repo that I made for my device that I just kinda wanna share -- it is not a product, it
-has no roadmap I owe anyone, and it is tested on exactly one handheld: mine. Parts of it are still
-rough, but it is built as if it ships: the goal is a ready-to-flash image in the spirit of Knulli.
-Flash it, run a short first-boot setup (save sync, achievements, scraping), and play.
+I built this for my own RG DS because nothing handled the two screens the way I wanted, and I'm
+sharing it because it came out well enough to be worth someone else's time. It's a personal
+project, tested on exactly one handheld: mine. Parts of it are still rough, but it is built as
+if it ships: the goal is a ready-to-flash image in the spirit of Knulli. Flash it, run a short
+first-boot setup (save sync, achievements, scraping), and play.
 
 ## Status
 
@@ -29,6 +29,9 @@ but nothing is hosted yet.
 - `docs/KNOWN-ISSUES.md` -- what's broken right now
 - `docs/FAQ.md` -- ROMs/BIOS policy, device support, why cores are fixed
 - `CHANGELOG.md` -- what this firmware changes relative to stock ROCKNIX
+
+Issues and questions are welcome. I work on this in my spare time, on the one device I own, so I
+can't promise when something gets fixed -- but I'd rather know it's broken.
 
 ## What's in it
 
@@ -88,32 +91,23 @@ a separate program that ships alongside the distro, not linked into it. Details 
 
 ## How this was built
 
-I built this with a lot of help from an AI coding assistant (Anthropic's Claude), and I'd rather
-say that up front than have you find out later.
+A large share of the code here, and most of the documentation, was written with an AI coding
+assistant (Anthropic's Claude). Every design decision was mine, and so was every test -- I own
+one RG DS, and nothing went into this repo before it ran on it.
 
-I'm not a professional software developer. I run a fairly large homelab -- a media server, a
-pile of Linux boxes and Docker services, a save-sync mesh across four handhelds -- so I'm
-comfortable with systems, networking and the command line. Firmware is not that. SDL2 rendering,
-evdev touch panels, Rockchip device trees, RetroArch's network command protocol, decoding
-Pokemon save structures out of emulator RAM -- none of that was my background when I started.
-Rather than spend months learning five unfamiliar domains well enough to get to the part I
-actually wanted, I worked through them with the model.
+I build production software for a living, but not firmware. SDL2 rendering, evdev touch panels,
+Rockchip device trees, RetroArch's network command protocol, decoding Pokemon save structures
+out of emulator RAM -- none of that was my background when I started. I worked through those
+domains with the model rather than spending months on five of them to reach the part I actually
+wanted to build.
 
-What that means concretely. A large share of the code here, and most of the documentation, was
-written with AI assistance. What was mine: every design decision -- that the bottom screen
-should be the whole interface, that cores get pinned so my save mesh keeps working, what the
-Poketch should show and when. And all of the testing, because that is the part no model can do.
-I own one RG DS and everything in here was tried on it. A lot of this project was me reporting
-back what was actually broken on the device -- the touch panel eating half the taps, the
-speakers coming up silent after resume, the boot jingle wedging the audio daemon, a map render
-that looked wrong in a way I had to describe carefully before it could be fixed. That loop ran
-many times per feature, and the bugs that matter are the ones that only appear when you're
-holding the thing.
+The bugs that mattered were the ones that only show up when you're holding the thing: the touch
+panel eating half the taps, the speakers coming up silent after a resume, the boot jingle
+wedging the audio daemon. That loop ran many times per feature, and what doesn't work yet is
+listed in `docs/KNOWN-ISSUES.md` rather than quietly left out.
 
-I'm telling you because you deserve to know what you're reading and what you'd be flashing. It
-doesn't change what the code does. Everything here ran on real hardware before it went in, and
-the things that don't work yet are listed in `docs/KNOWN-ISSUES.md` rather than quietly left
-out. But if it matters to you, now you know before you download it.
+The longer version -- what specifically was mine, what the model wrote, and how the result was
+checked: `docs/how-this-was-built.md`.
 
 ## Setup
 
