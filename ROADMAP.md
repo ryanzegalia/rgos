@@ -258,6 +258,8 @@ These have to land before I'll hand anyone an image:
   kernel logo, curated seed payload. Preflight passes; flash test pending.
 - Update-path architecture decided: pinned fork of ROCKNIX with deliberate upstream adoption,
   three-tier updates, curated fixed cores for cross-device save-state portability.
+- Wireless Transfer uploads can no longer be written outside the games folder. The first-connect
+  PIN is still open, above.
 - Wireless Transfer portal: ROM/save/BIOS drop, ports installer, art studio, one-button
   scraping -- all verified end-to-end on the device.
 - Pal Park engine + deck UI: vault, cross-game moves, loans, records, write-safety layer with

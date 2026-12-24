@@ -34,6 +34,7 @@ import hashlib
 import json
 import os
 import queue
+import re
 import shutil
 import socket
 import subprocess
@@ -331,6 +332,18 @@ def _post_soh_otr(app, rec, portdir):
         pass
 
 
+def _untar(t, into):
+    """extractall() that refuses entries pointing outside `into`."""
+    if hasattr(tarfile, "data_filter"):
+        return t.extractall(into, filter="data")
+    base = os.path.realpath(into) + os.sep
+    for m in t.getmembers():
+        if not (m.isfile() or m.isdir()) or \
+                not (os.path.realpath(os.path.join(into, m.name)) + os.sep).startswith(base):
+            raise tarfile.TarError("unsafe entry %s" % m.name)
+    t.extractall(into)
+
+
 def _post_unzip_gamedata(app, rec, portdir):
     """Folder/disc-data ports (Half-Life valve/, Morrowind Data Files/, GTA game files): the user
     zips or tars the game folder and drops the archive. place_port left the WHOLE archive at
@@ -350,7 +363,7 @@ def _post_unzip_gamedata(app, rec, portdir):
                 z.extractall(tmp)
         elif tarfile.is_tarfile(arc):
             with tarfile.open(arc) as t:
-                t.extractall(tmp)
+                _untar(t, tmp)
         else:
             return                       # not an archive we can open -> leave as-placed
         entries = [e for e in os.listdir(tmp) if not e.startswith(".")]
@@ -918,7 +931,8 @@ class Handler(BaseHTTPRequestHandler):
     def _upload(self):
         app = self.app
         name = urllib.parse.unquote(self.headers.get("X-DLP-Name") or "")
-        tid = (self.headers.get("X-DLP-Id") or "").strip()[:40] or str(time.time())
+        tid = re.sub(r"[^A-Za-z0-9._-]", "_", (self.headers.get("X-DLP-Id") or "").strip()[:40]
+                     ).lstrip(".") or str(time.time())   # it becomes part of a file name
         port_hdr = (self.headers.get("X-DLP-Port") or "").strip()[:40]  # "key:slot" -> place_port
         length = int(self.headers.get("Content-Length") or 0)
         if not name or length <= 0:

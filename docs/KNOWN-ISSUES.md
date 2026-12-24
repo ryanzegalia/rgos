@@ -128,9 +128,15 @@ Kept current. If you hit something that isn't here, open an issue.
 ## Wireless Transfer (dlplay)
 
 - **The transfer server has no authentication.** It binds `0.0.0.0` (`dlplay/server.py`), so
-  while it is running, anyone on the same network can browse, upload and delete ROMs, saves and
-  BIOS files, and change the scraper settings. There is no PIN and no pairing step -- an
-  optional first-connect PIN is on the roadmap and is not built. It is not exposed beyond the
-  LAN and it idles itself out, but treat it as "on means open": run it on a network you trust,
-  and close it when you're done. (Scraper credentials specifically are handled properly -- the
+  while it is running, anyone on the same network can browse your games and saves, upload new
+  ones, replace the ones you have, and change the scraper settings. A port they upload is a
+  program, and it runs with full rights when you start it. There is no PIN and no pairing step
+  -- an optional first-connect PIN is on the roadmap and is not in this version. It is not
+  exposed beyond the LAN and it idles itself out, but treat it as "on means open": run it on a
+  network you trust, and close it when you're done. (Scraper credentials specifically are handled properly -- the
   API only ever reports whether they're configured, never reads a password back.)
+- **Copies of this repo from before this fix are worse than that.** While the server was
+  running, someone on the same network could write files outside the games folder, which is as
+  good as full control of the device. Fixed here: uploads and port archives now stay in the
+  games folder. If you installed an earlier copy, update it, and keep Wireless Transfer off
+  until you have.

@@ -46,6 +46,10 @@ contains relative to the stock ROCKNIX base it forks.
 
 - Wireless Transfer: a web portal the device hosts -- ROM/save/BIOS drop with automatic
   placement, a ports installer, an art studio for your own box art, and one-button scraping.
+- Wireless Transfer security fix: an upload could be written outside the games folder by
+  anyone on the same network while the server was on. Uploads and port archives now stay in the
+  games folder. Update if you installed an earlier copy; there is still no PIN, see
+  `docs/KNOWN-ISSUES.md`.
 - DS BIOS drops: the real ARM7/ARM9 pair is hash-checked and filed under the names DraStic
   wants, including when it arrives as bios7.bin / bios9.bin (the common melonDS/RetroArch
   names). DraStic runs on a built-in fallback without it, but I'd rather feed it the real pair
